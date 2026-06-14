@@ -6,11 +6,42 @@ simple, credible, and deployable on Vercel.
 
 ![stack](https://img.shields.io/badge/Next.js-16-black) ![stack](https://img.shields.io/badge/Drizzle-ORM-green) ![stack](https://img.shields.io/badge/Neon-Postgres-blue) ![stack](https://img.shields.io/badge/Auth.js-v5-purple)
 
+## Screenshots
+
+### Roadmap timeline
+
+Color-coded Gantt bars (grouped by product), dependency arrows, a "today" marker, live summary
+cards and URL-persisted filters. Drag a bar to reschedule, drag its edges to resize, or click
+empty space to add an increment — edits persist optimistically.
+
+![Roadmap timeline](docs/screenshots/roadmap-timeline.png)
+
+### Table view
+
+The same increments as a dense, scannable table — status, dates, owner, value, cost, risk,
+confidence and dependency count.
+
+![Table view](docs/screenshots/table-view.png)
+
+### Increment detail
+
+A side drawer with the full increment: status / priority / risk / confidence badges, progress,
+value-cost score, KPIs, business goal, tags and outgoing dependencies (with the auto
+**cross-product** badge).
+
+![Increment detail drawer](docs/screenshots/increment-drawer.png)
+
+### Dark mode
+
+Full light/dark theming across the app, including the timeline.
+
+![Dark mode timeline](docs/screenshots/timeline-dark.png)
+
 ## Features
 
 - **Multiple products** with color, owner, status, strategic horizon — full CRUD + archive.
 - **Increments** per product with dates, status, value/cost, KPIs, risk, confidence, priority, effort, progress, tags, segment, goal, notes — full CRUD.
-- **Gantt timeline** ([frappe-gantt](https://frappe.io/gantt), MIT): color-coded bars by product, **drag to reschedule**, **drag edges to resize**, **click empty space to add**, dependency arrows, day/week/month/year views, and a "today" marker. Edits persist optimistically (no full-page refresh).
+- **Gantt timeline** ([frappe-gantt](https://frappe.io/gantt), MIT): color-coded bars by product, **drag to reschedule**, **drag edges to resize**, **click empty space to add**, dependency arrows, Week/Month/Year views, and a "today" marker. Edits persist optimistically (no full-page refresh).
 - **Table view** for quick scanning (product, increment, status, dates, owner, value, cost, risk, confidence, deps).
 - **Dependencies** within and across products: `depends_on`, `blocks`, `relates_to`, with criticality and an auto **cross-product** badge.
 - **Business rules**: end-before-start blocked, self-dependency blocked, **cycle detection**, "starts before a blocking dependency ends" warnings, value/cost score, high-risk / low-confidence highlighting.
@@ -26,7 +57,7 @@ Drizzle ORM · Neon serverless Postgres · Server Actions · frappe-gantt (MIT) 
 
 ```
 app/
-  (app)/                 # authenticated shell (guarded by layout + middleware)
+  (app)/                 # authenticated shell (guarded by layout + proxy.ts)
     roadmap/             # main page: summary cards, filters, timeline⇄table, drawer
     products/            # product management
   signin/                # Google + demo login
@@ -38,13 +69,21 @@ lib/
   domain/    # types, validation (zod + graph rules), metrics, timeline math
   actions/   # server actions (products, increments, dependencies)
   auth.ts    # Auth.js config (Google + dev Credentials, JWT sessions)
-  queries.ts # roadmap aggregate
-middleware.ts # redirects unauthenticated users to /signin
+  queries.ts # roadmap aggregate (cached, tag-invalidated)
+proxy.ts     # route guard: redirects unauthenticated users to /signin
 ```
 
-Reads happen in Server Components via `lib/queries.ts`; writes go through Server Actions that
-validate with zod and `revalidatePath`. Filters live in URL search params; only drawers, forms
-and the timeline/table are Client Components.
+Reads happen in Server Components via `lib/queries.ts` — `getRoadmapData` loads the whole
+roadmap in a few flat queries (no N+1), cached under the `roadmap` tag. Writes go through
+Server Actions that validate with zod, mutate, then invalidate that cache with
+`updateTag("roadmap")`. Filters live in URL search params and are applied in memory, so the
+cached aggregate stays filter-agnostic; only drawers, forms and the timeline/table are Client
+Components.
+
+> On Next.js 16 the route guard file is `proxy.ts` (the former `middleware.ts` convention),
+> cache invalidation uses tags (`updateTag`) rather than `revalidatePath`, and callback props
+> passed into Client Components are suffixed `Action` (e.g. `onSelectAction`) to satisfy the
+> serializable-props check.
 
 ## Local setup
 
@@ -141,7 +180,7 @@ Cross-product dependencies included (among others):
 
 ## Known limitations
 
-- **Timeline** uses frappe-gantt: increments are grouped by product via ordering + color + the legend (frappe is a flat list, not swimlanes), and dependency arrows are drawn uniformly — the **cross-product** distinction lives in the drawer/table badges (authoritative). `relates_to` edges are not drawn as arrows. The view modes are the built-in Day/Week/Month/Year.
+- **Timeline** uses frappe-gantt: increments are grouped by product via ordering + color + the legend (frappe is a flat list, not swimlanes), and dependency arrows are drawn uniformly — the **cross-product** distinction lives in the drawer/table badges (authoritative). `relates_to` edges are not drawn as arrows. The view modes are Week/Month/Year (relabeled frappe built-ins).
 - **Drag/resize persists optimistically** without a full refresh, so the summary cards and table reflect the new dates on the next navigation/action (the timeline itself is always current).
 - **Cycle detection** warns and blocks creating a cycle via the UI, but does not retroactively hard-block pre-existing data.
 - **No RBAC** — `owner` is free text; auth is intentionally JWT-only with no user persistence.
