@@ -268,7 +268,11 @@ export function IncrementForm({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-2xl">
+      <SheetContent
+        resizable
+        storageKey="roadpack:increment-form-width"
+        className="w-full gap-0 overflow-y-auto sm:max-w-2xl"
+      >
         <SheetHeader>
           <SheetTitle>
             {increment ? t("titleEdit") : t("titleNew")}

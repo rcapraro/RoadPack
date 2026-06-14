@@ -27,7 +27,7 @@ async function seed() {
     .values([
       {
         name: "Suite Epargne",
-        color: "#6366f1",
+        color: "#7c3aed",
         owner: "Camille Laurent",
         description:
           "Parcours d'épargne digital : souscription, simulation et gestion documentaire pour les clients particuliers.",
@@ -36,7 +36,7 @@ async function seed() {
       },
       {
         name: "API Suite",
-        color: "#0ea5e9",
+        color: "#b8860b",
         owner: "Idriss Benali",
         description:
           "Plateforme d'APIs partenaires : agrégation de contrats, authentification et événements temps réel.",
@@ -45,7 +45,7 @@ async function seed() {
       },
       {
         name: "Pack Connect",
-        color: "#10b981",
+        color: "#059669",
         owner: "Sophie Marchand",
         description:
           "Espaces web clients : portails self-service, tableau de bord unifié et notifications.",

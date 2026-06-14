@@ -110,12 +110,14 @@
     "addProduct": "Ajouter un produit"
   },
   "GanttChart": {
-    "hint": "Double-cliquez sur une barre pour modifier · glissez pour reprogrammer · glissez les bords pour redimensionner · double-cliquez sur une flèche pour la supprimer · cliquez dans une zone vide pour ajouter",
+    "helpLabel": "Aide",
+    "hint": "Double-cliquez sur une barre pour modifier · glissez pour reprogrammer · glissez les bords pour redimensionner · double-cliquez sur une flèche pour la supprimer",
     "addIncrementTo": "Ajouter un incrément à {product}",
     "removeDependencyHint": "Double-cliquez pour supprimer cette dépendance",
     "quickAddLabel": "Ajout rapide :",
     "legendRisk": "Risque élevé",
     "legendBlocked": "Bloqué",
+    "legendNotStarted": "Non commencé",
     "emptyState": "Aucun incrément ne correspond aux filtres actuels. Cliquez sur un produit ci-dessus pour en ajouter un."
   },
   "Filters": {

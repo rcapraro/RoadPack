@@ -100,14 +100,15 @@ export const DEPENDENCY_TYPES: DependencyType[] = [
 
 export const CRITICALITIES: Criticality[] = ["low", "medium", "high"];
 
-/** A curated palette for new products. */
+/** A curated JEWEL-tone palette for new products — rich, saturated hues that
+    sit well against the violet+gold premium theme. */
 export const PRODUCT_COLORS = [
-  "#6366f1", // indigo
-  "#0ea5e9", // sky
-  "#10b981", // emerald
-  "#f59e0b", // amber
-  "#ef4444", // red
-  "#8b5cf6", // violet
-  "#ec4899", // pink
-  "#14b8a6", // teal
+  "#7c3aed", // amethyst
+  "#b8860b", // bronze-gold (distinct from the Gantt "today" gold marker)
+  "#059669", // emerald
+  "#e11d48", // ruby
+  "#0891b2", // sapphire
+  "#c026d3", // fuchsia
+  "#0d9488", // teal
+  "#4f46e5", // royal indigo
 ];

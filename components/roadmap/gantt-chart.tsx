@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { CircleQuestionMark, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import "./frappe-gantt.css";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { addDaysISO } from "@/lib/domain/timeline";
 import {
   precedenceEdge,
@@ -88,6 +94,65 @@ function syncArrowHits(root: HTMLElement) {
   const hits = layer.querySelectorAll<SVGPathElement>(`.${ARROW_HIT_CLASS}`);
   reals.forEach((real, i) => {
     hits[i]?.setAttribute("d", real.getAttribute("d") ?? "");
+  });
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// frappe paints a bar's track flat gray and overlays a solid product-color
+// PROGRESS fill sized to `progress`%. We replace the gray track with a diagonal
+// HATCH in the same product color at reduced opacity, so every bar reads as one
+// product color: SOLID for the done portion, HATCHED for the remainder. A
+// not-started (planned) bar is therefore fully hatched, an in-progress bar is
+// part solid / part hatched, and a done bar is fully solid — a single coherent
+// visual language instead of a dull gray track.
+//
+// frappe owns the bars and recreates them on re-init / view-change (wiping any
+// fill we set), so we (re)apply this from the DOM after each render rather than
+// through task options. SVG rects can't be hatched via CSS, so we inject one
+// <pattern> paint server per distinct product color and point each bar at it.
+function applyBarHatch(root: HTMLElement, colorById: Map<string, string>) {
+  const svg = root.querySelector<SVGSVGElement>("svg.gantt");
+  if (!svg) return;
+
+  let defs = svg.querySelector<SVGDefsElement>("defs.rp-defs");
+  if (!defs) {
+    defs = document.createElementNS(SVG_NS, "defs");
+    defs.setAttribute("class", "rp-defs");
+    svg.prepend(defs);
+  }
+
+  const ensurePattern = (color: string) => {
+    const id = "rp-hatch-" + color.replace(/[^a-zA-Z0-9]/g, "");
+    if (defs!.querySelector(`#${id}`)) return id;
+    const pattern = document.createElementNS(SVG_NS, "pattern");
+    pattern.setAttribute("id", id);
+    pattern.setAttribute("patternUnits", "userSpaceOnUse");
+    pattern.setAttribute("width", "9");
+    pattern.setAttribute("height", "9");
+    pattern.setAttribute("patternTransform", "rotate(45)");
+    // Faint wash + a thin stripe, rotated to read as fine diagonal hatching.
+    const bg = document.createElementNS(SVG_NS, "rect");
+    bg.setAttribute("width", "9");
+    bg.setAttribute("height", "9");
+    bg.setAttribute("fill", color);
+    bg.setAttribute("fill-opacity", "0.13");
+    const stripe = document.createElementNS(SVG_NS, "rect");
+    stripe.setAttribute("width", "1.5");
+    stripe.setAttribute("height", "9");
+    stripe.setAttribute("fill", color);
+    stripe.setAttribute("fill-opacity", "0.5");
+    pattern.append(bg, stripe);
+    defs!.appendChild(pattern);
+    return id;
+  };
+
+  root.querySelectorAll<SVGGElement>(".bar-wrapper").forEach((w) => {
+    const id = w.getAttribute("data-id");
+    const color = id ? colorById.get(id) : undefined;
+    const bar = w.querySelector<SVGRectElement>(".bar");
+    if (!color || !bar) return;
+    bar.style.fill = `url(#${ensurePattern(color)})`;
   });
 }
 
@@ -288,12 +353,18 @@ export function GanttChart({
     [products, increments],
   );
 
-  // Re-init only when the underlying tasks actually change (add/remove/title/
-  // color/deps/dates). Client-only state (drawer, forms) does NOT re-init, and
-  // a drag is owned by frappe, so neither flickers the chart.
+  // Localized string baked into the chart at init time (the native <title> on
+  // arrow hit-paths). Folded into the signature below so an in-place locale
+  // switch — which does NOT remount the chart — forces a re-init and refreshes
+  // it, instead of leaving the previous language until an unrelated task edit.
+  const removeDependencyHint = t("removeDependencyHint");
+
+  // Re-init only when the underlying tasks (or the localized hint) actually
+  // change (add/remove/title/color/deps/dates). Client-only state (drawer,
+  // forms) does NOT re-init, and a drag is owned by frappe, so neither flickers.
   const signature = useMemo(
     () =>
-      JSON.stringify(
+      JSON.stringify([
         tasks.map((t) => [
           t.id,
           t.start,
@@ -304,7 +375,16 @@ export function GanttChart({
           t.custom_class,
           t.dependencies,
         ]),
-      ),
+        removeDependencyHint,
+      ]),
+    [tasks, removeDependencyHint],
+  );
+
+  // Increment id → product color, consumed by applyBarHatch to hatch the
+  // unfilled remainder of every bar. Recomputed with tasks; the render effect
+  // reapplies it.
+  const barColors = useMemo(
+    () => new Map(tasks.map((t) => [t.id, t.color_progress])),
     [tasks],
   );
 
@@ -379,9 +459,10 @@ export function GanttChart({
             fitColumns(gantt);
             const root = containerRef.current;
             if (root)
-              requestAnimationFrame(() =>
-                buildArrowHits(root, t("removeDependencyHint")),
-              );
+              requestAnimationFrame(() => {
+                buildArrowHits(root, t("removeDependencyHint"));
+                applyBarHatch(root, barColors);
+              });
           },
         });
 
@@ -391,8 +472,11 @@ export function GanttChart({
         fitColumns(gantt);
 
         // Add the wide, transparent hit overlays so arrows are easy to target.
-        if (containerRef.current)
+        if (containerRef.current) {
           buildArrowHits(containerRef.current, t("removeDependencyHint"));
+          // Hatch each bar's unfilled remainder in its product color.
+          applyBarHatch(containerRef.current, barColors);
+        }
 
         const scroller =
           containerRef.current.querySelector<HTMLElement>(".gantt-container");
@@ -410,10 +494,43 @@ export function GanttChart({
 
   return (
     <div className="rounded-lg border bg-card">
-      {/* Per-product quick-add pills (also act as the color legend). Styled as
-          clear buttons so the click-to-create intent reads as actionable. */}
+      {/* Toolbar: a compact help affordance (the long usage hint lives in its
+          hover/focus popover to keep the bar narrow), the color legend, and the
+          per-product quick-add pills. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2 text-xs">
-        <span className="text-muted-foreground">{t("hint")}</span>
+        <TooltipProvider delayDuration={150}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                className="flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <CircleQuestionMark className="size-3.5" />
+                {t("helpLabel")}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent
+              side="bottom"
+              align="start"
+              className="max-w-xs flex-col items-start gap-1 leading-snug"
+            >
+              {/* The hint is a single " · "-separated string; render one action
+                  per line with an aligned dot marker so it reads as a clean
+                  list instead of one long run-on. */}
+              {t("hint")
+                .split(" · ")
+                .map((line) => (
+                  <span key={line} className="flex items-start gap-2">
+                    <span
+                      aria-hidden
+                      className="mt-[0.4rem] size-1 shrink-0 rounded-full bg-current opacity-50"
+                    />
+                    <span>{line}</span>
+                  </span>
+                ))}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
         <div className="flex items-center gap-3 text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <span
@@ -428,6 +545,18 @@ export function GanttChart({
               style={{ borderColor: "var(--rp-risk)" }}
             />
             {t("legendBlocked")}
+          </span>
+          <span className="flex items-center gap-1.5">
+            {/* Diagonal hatch swatch — mirrors the SVG pattern on not-started
+                bars, shown here in a neutral tint (bars use the product color). */}
+            <span
+              className="h-3 w-5 rounded-sm"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(45deg, var(--muted-foreground) 0 1px, transparent 1px 6px)",
+              }}
+            />
+            {t("legendNotStarted")}
           </span>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-1.5">

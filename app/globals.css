@@ -5,71 +5,86 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* "Royal Violet & Gold" premium theme: warm IVORY-paper neutrals (hue ~90)
+     for a luxe feel, an amethyst-violet primary paired with a GOLD secondary
+     accent (the violet+gold duo), and a jewel-tone multi-hue chart palette
+     (violet → cyan → emerald → gold → rose). Surfaces stay restrained; color
+     is carried by accents and data. */
+  --background: oklch(0.9881 0.006 90);
+  --foreground: oklch(0.275 0.02 70);
+  --card: oklch(0.9967 0.0025 90);
+  --card-foreground: oklch(0.275 0.02 70);
+  --popover: oklch(0.9967 0.0025 90);
+  --popover-foreground: oklch(0.275 0.02 70);
+  --primary: oklch(0.55 0.2 290);
+  --primary-foreground: oklch(0.99 0.005 90);
+  --secondary: oklch(0.96 0.008 90);
+  --secondary-foreground: oklch(0.35 0.03 80);
+  --muted: oklch(0.96 0.008 90);
+  --muted-foreground: oklch(0.55 0.02 80);
+  --accent: oklch(0.93 0.035 300);
+  --accent-foreground: oklch(0.42 0.15 290);
+  --destructive: oklch(0.6368 0.2078 25.3313);
+  --border: oklch(0.91 0.01 88);
+  --input: oklch(0.91 0.01 88);
+  --ring: oklch(0.55 0.2 290);
+  /* Secondary "gold" accent — pair it with the violet primary for the luxe
+     duo. Single source of truth: the Gantt "today" marker consumes it via
+     --g-today-highlight, and it's available app-wide as bg-gold/text-gold. */
+  --gold: oklch(0.75 0.135 78);
+  --gold-foreground: oklch(0.27 0.04 70);
+  --chart-1: oklch(0.55 0.2 290);
+  --chart-2: oklch(0.6 0.13 200);
+  --chart-3: oklch(0.7 0.15 160);
+  --chart-4: oklch(0.78 0.14 78);
+  --chart-5: oklch(0.64 0.21 12);
+  --sidebar: oklch(0.97 0.007 90);
+  --sidebar-foreground: oklch(0.275 0.02 70);
+  --sidebar-primary: oklch(0.55 0.2 290);
+  --sidebar-primary-foreground: oklch(0.99 0.005 90);
+  --sidebar-accent: oklch(0.93 0.035 300);
+  --sidebar-accent-foreground: oklch(0.42 0.15 290);
+  --sidebar-border: oklch(0.91 0.01 88);
+  --sidebar-ring: oklch(0.55 0.2 290);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  /* Premium dark: WARM charcoal neutrals (hue ~70, echoing the ivory light
+     mode for cross-mode cohesion) with elevated cards, a brighter violet
+     primary, a violet accent, and jewel-tone charts retuned for dark. */
+  --background: oklch(0.18 0.006 70);
+  --foreground: oklch(0.92 0.006 80);
+  --card: oklch(0.225 0.007 70);
+  --card-foreground: oklch(0.92 0.006 80);
+  --popover: oklch(0.225 0.007 70);
+  --popover-foreground: oklch(0.92 0.006 80);
+  --primary: oklch(0.68 0.17 290);
+  --primary-foreground: oklch(0.16 0.02 286);
+  --secondary: oklch(0.275 0.007 70);
+  --secondary-foreground: oklch(0.92 0.006 80);
+  --muted: oklch(0.275 0.007 70);
+  --muted-foreground: oklch(0.71 0.012 80);
+  --accent: oklch(0.33 0.06 292);
+  --accent-foreground: oklch(0.88 0.05 295);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.68 0.17 290);
+  --gold: oklch(0.82 0.14 80);
+  --gold-foreground: oklch(0.2 0.03 70);
+  --chart-1: oklch(0.7 0.17 290);
+  --chart-2: oklch(0.7 0.13 200);
+  --chart-3: oklch(0.75 0.16 160);
+  --chart-4: oklch(0.82 0.16 80);
+  --chart-5: oklch(0.7 0.18 12);
+  --sidebar: oklch(0.205 0.006 70);
+  --sidebar-foreground: oklch(0.92 0.006 80);
+  --sidebar-primary: oklch(0.68 0.17 290);
+  --sidebar-primary-foreground: oklch(0.16 0.02 286);
+  --sidebar-accent: oklch(0.33 0.06 292);
+  --sidebar-accent-foreground: oklch(0.88 0.05 295);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: oklch(0.68 0.17 290);
 }
 
 @theme inline {
@@ -92,6 +107,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

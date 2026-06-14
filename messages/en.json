@@ -110,12 +110,14 @@
     "addProduct": "Add product"
   },
   "GanttChart": {
-    "hint": "Double-click a bar to edit · drag to reschedule · drag edges to resize · double-click an arrow to remove it · click empty space to add",
+    "helpLabel": "Help",
+    "hint": "Double-click a bar to edit · drag to reschedule · drag edges to resize · double-click an arrow to remove it",
     "addIncrementTo": "Add increment to {product}",
     "removeDependencyHint": "Double-click to remove this dependency",
     "quickAddLabel": "Quick add:",
     "legendRisk": "High risk",
     "legendBlocked": "Blocked",
+    "legendNotStarted": "Not started",
     "emptyState": "No increments match the current filters. Click a product above to add one."
   },
   "Filters": {

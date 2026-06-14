@@ -146,7 +146,11 @@ export function IncrementDrawer({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-xl">
+      <SheetContent
+        resizable
+        storageKey="roadpack:increment-drawer-width"
+        className="w-full gap-0 overflow-y-auto sm:max-w-xl"
+      >
         <SheetHeader>
           <div className="flex items-center gap-2">
             <span
