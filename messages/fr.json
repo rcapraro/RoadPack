@@ -1,0 +1,292 @@
+{
+  "Metadata": {
+    "title": "Roadpack — Roadmap produit",
+    "description": "Planification de roadmap multi-produits : incréments, timeline et dépendances inter-produits."
+  },
+  "TopNav": {
+    "roadmap": "Roadmap",
+    "products": "Produits",
+    "account": "Compte",
+    "signedIn": "Connecté",
+    "signOut": "Se déconnecter"
+  },
+  "ThemeToggle": {
+    "toggle": "Changer de thème",
+    "switchToLight": "Passer au thème clair",
+    "switchToDark": "Passer au thème sombre"
+  },
+  "LanguageToggle": {
+    "label": "Changer de langue"
+  },
+  "Common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "close": "Fermer",
+    "create": "Créer",
+    "update": "Mettre à jour",
+    "loading": "Chargement…",
+    "search": "Rechercher",
+    "all": "Tous",
+    "none": "Aucun",
+    "optional": "Optionnel"
+  },
+  "Status": {
+    "planned": "Planifié",
+    "in_progress": "En cours",
+    "blocked": "Bloqué",
+    "done": "Terminé",
+    "cancelled": "Annulé"
+  },
+  "ProductStatus": {
+    "discovery": "Exploration",
+    "active": "Actif",
+    "maintenance": "Maintenance",
+    "sunset": "Fin de vie"
+  },
+  "Risk": {
+    "low": "Faible",
+    "medium": "Moyen",
+    "high": "Élevé"
+  },
+  "Priority": {
+    "low": "Basse",
+    "medium": "Moyenne",
+    "high": "Haute",
+    "critical": "Critique"
+  },
+  "DependencyType": {
+    "depends_on": "Dépend de",
+    "blocks": "Bloque",
+    "relates_to": "Lié à"
+  },
+  "Criticality": {
+    "low": "Faible",
+    "medium": "Moyenne",
+    "high": "Élevée"
+  },
+  "Errors": {
+    "validationFailed": "Échec de la validation",
+    "invalidDate": "Date invalide",
+    "endBeforeStart": "La date de fin ne peut pas précéder la date de début",
+    "dependencyCycle": "Cette dépendance créerait un cycle dans le graphe de dépendances bloquantes.",
+    "dependencyDuplicate": "Cette dépendance existe déjà.",
+    "unauthorized": "Votre session a expiré. Veuillez vous reconnecter."
+  },
+  "Validation": {
+    "nameRequired": "Le nom est requis",
+    "colorHex": "La couleur doit être une valeur hexadécimale comme #6366f1",
+    "kpiLabelRequired": "Le libellé du KPI est requis",
+    "selectProduct": "Sélectionnez un produit",
+    "titleRequired": "Le titre est requis",
+    "invalidDate": "Saisissez une date valide",
+    "endBeforeStart": "La date de fin ne peut pas précéder la date de début",
+    "selfDependency": "Un incrément ne peut pas dépendre de lui-même",
+    "tooLong": "Cette valeur est trop longue",
+    "outOfRange": "La valeur est hors de la plage autorisée"
+  },
+  "Warnings": {
+    "startsBeforeDependencyEnds": "Commence ({start}) avant la fin de « {dep} » ({end}).",
+    "blockedStartsBeforeEnd": "« {dep} » commence ({start}) avant la fin de cet incrément ({end}).",
+    "currentlyBlocked": "Cet incrément est actuellement marqué comme bloqué."
+  },
+  "RoadmapView": {
+    "timeline": "Timeline",
+    "table": "Tableau",
+    "product": "Produit",
+    "increment": "Incrément",
+    "addProductFirst": "Ajoutez d'abord un produit",
+    "noIncrementsMatch": "Aucun incrément ne correspond aux filtres actuels.",
+    "dependencyRemoved": "Dépendance supprimée",
+    "dependenciesRemoved": "Dépendances supprimées",
+    "removeDependencyTitle": "Supprimer cette dépendance ?",
+    "removeDependenciesTitle": "Supprimer ces dépendances ?",
+    "removeDependencyDescription": "Cela supprime le lien entre les incréments. Leurs dates et leur statut restent inchangés.",
+    "noProductsTitle": "Aucun produit pour le moment",
+    "noProductsDescription": "Créez votre premier produit pour commencer à planifier des incréments sur la roadmap.",
+    "addProduct": "Ajouter un produit"
+  },
+  "GanttChart": {
+    "hint": "Double-cliquez sur une barre pour modifier · glissez pour reprogrammer · glissez les bords pour redimensionner · double-cliquez sur une flèche pour la supprimer · cliquez dans une zone vide pour ajouter",
+    "addIncrementTo": "Ajouter un incrément à {product}",
+    "removeDependencyHint": "Double-cliquez pour supprimer cette dépendance",
+    "quickAddLabel": "Ajout rapide :",
+    "legendRisk": "Risque élevé",
+    "legendBlocked": "Bloqué",
+    "emptyState": "Aucun incrément ne correspond aux filtres actuels. Cliquez sur un produit ci-dessus pour en ajouter un."
+  },
+  "Filters": {
+    "product": "Produit",
+    "status": "Statut",
+    "owner": "Responsable",
+    "risk": "Risque",
+    "tag": "Étiquette",
+    "allProducts": "Tous les produits",
+    "allStatuses": "Tous les statuts",
+    "allOwners": "Tous les responsables",
+    "allRisks": "Tous les risques",
+    "allTags": "Toutes les étiquettes",
+    "allSummary": "{label} : tous",
+    "selectedSummary": "{label} : {value}",
+    "clear": "Réinitialiser"
+  },
+  "Badges": {
+    "riskLabel": "Risque {level}",
+    "confidence": "{value}% de confiance",
+    "crossProduct": "Inter-produit"
+  },
+  "SummaryCards": {
+    "products": "Produits",
+    "increments": "Incréments",
+    "delayedBlocked": "En retard / bloqués",
+    "blockingDeps": "Dépendances bloquantes",
+    "valueCost": "Valeur / Coût",
+    "totalAcrossRoadmap": "Total sur la roadmap",
+    "valueCostRatio": "Ratio valeur/coût",
+    "higherIsBetter": "Plus c'est élevé, mieux c'est",
+    "incrementsByStatus": "Incréments par statut"
+  },
+  "TableView": {
+    "product": "Produit",
+    "increment": "Incrément",
+    "status": "Statut",
+    "start": "Début",
+    "end": "Fin",
+    "owner": "Responsable",
+    "value": "Valeur",
+    "cost": "Coût",
+    "risk": "Risque",
+    "confidence": "Conf.",
+    "deps": "Dép.",
+    "depsTooltip": "Dépendances sortantes"
+  },
+  "IncrementDrawer": {
+    "deleteConfirm": "Supprimer « {title} » ? Cette action est irréversible.",
+    "incrementDeleted": "Incrément supprimé",
+    "pickTargetIncrement": "Choisissez un incrément cible",
+    "dependencyAdded": "Dépendance ajoutée",
+    "dependencyRemoved": "Dépendance supprimée",
+    "incrementDetails": "Détails de l'incrément",
+    "description": "Description",
+    "owner": "Responsable",
+    "timeline": "Timeline",
+    "progress": "Avancement",
+    "effort": "Effort",
+    "effortPts": "{pts} pts",
+    "value": "Valeur",
+    "cost": "Coût",
+    "valueCostScore": "Score valeur / coût",
+    "targetSegment": "Segment cible",
+    "businessGoal": "Objectif métier",
+    "tags": "Étiquettes",
+    "kpis": "KPIs",
+    "noKpis": "Aucun KPI défini.",
+    "dependenciesLabel": "Dépendances sortantes",
+    "noOutgoingDependencies": "Aucune dépendance sortante.",
+    "dependedOnBy": "Dépendances entrantes",
+    "addDependency": "Ajouter une dépendance",
+    "targetIncrementPlaceholder": "Incrément cible…",
+    "dependencyTypeLabel": "Type",
+    "dependencyCriticalityLabel": "Criticité",
+    "criticalityOption": "Criticité {level}",
+    "addDependencyButton": "Ajouter la dépendance",
+    "removeDependencyConfirmTitle": "Supprimer cette dépendance ?",
+    "removeDependencyConfirmBody": "Cela supprime le lien entre les incréments. Leurs dates et leur statut restent inchangés.",
+    "notes": "Notes"
+  },
+  "IncrementForm": {
+    "titleEdit": "Modifier l’incrément",
+    "titleNew": "Nouvel incrément",
+    "description": "Définissez le périmètre, le calendrier, la valeur et le risque. Les dépendances se gèrent depuis le panneau de détail.",
+    "fieldProduct": "Produit",
+    "placeholderProduct": "Sélectionner un produit",
+    "fieldTitle": "Titre",
+    "placeholderTitle": "ex. Refonte tunnel souscription",
+    "fieldDescription": "Description",
+    "fieldStartDate": "Date de début",
+    "fieldEndDate": "Date de fin",
+    "fieldStatus": "Statut",
+    "fieldOwner": "Responsable",
+    "fieldPriority": "Priorité",
+    "fieldRiskLevel": "Niveau de risque",
+    "fieldValue": "Valeur",
+    "fieldCost": "Coût",
+    "fieldCurrency": "Devise",
+    "fieldEffort": "Effort (pts)",
+    "fieldConfidence": "Confiance (%)",
+    "fieldProgress": "Avancement (%)",
+    "fieldTags": "Tags (séparés par des virgules)",
+    "placeholderTags": "acquisition, mobile, conversion",
+    "fieldTargetSegment": "Segment cible",
+    "fieldBusinessGoal": "Objectif métier",
+    "fieldNotes": "Notes",
+    "kpisLabel": "KPI",
+    "addKpi": "Ajouter un KPI",
+    "kpiLabel": "Libellé",
+    "kpiCurrent": "Actuel",
+    "kpiTarget": "Cible",
+    "kpiUnit": "Unité",
+    "kpiIncompleteRow": "Ajoutez un libellé à chaque KPI ou supprimez les lignes incomplètes.",
+    "submitSave": "Enregistrer les modifications",
+    "submitCreate": "Créer l’incrément",
+    "toastCreated": "Incrément créé",
+    "toastUpdated": "Incrément mis à jour"
+  },
+  "ProductForm": {
+    "editTitle": "Modifier le produit",
+    "newTitle": "Nouveau produit",
+    "description": "Les produits regroupent les incréments de la roadmap.",
+    "nameLabel": "Nom",
+    "colorLabel": "Couleur",
+    "ownerLabel": "Responsable",
+    "statusLabel": "Statut",
+    "strategicHorizonLabel": "Horizon stratégique",
+    "strategicHorizonPlaceholder": "ex. 2026 — Croissance",
+    "descriptionLabel": "Description",
+    "saveChanges": "Enregistrer les modifications",
+    "createProduct": "Créer le produit",
+    "created": "Produit créé",
+    "updated": "Produit mis à jour"
+  },
+  "ProductsManager": {
+    "title": "Produits",
+    "subtitle": "Gérez les produits qui regroupent les incréments de votre roadmap.",
+    "addProduct": "Ajouter un produit",
+    "emptyState": "Aucun produit pour l'instant. Créez votre premier produit pour commencer.",
+    "archived": "Archivé",
+    "owner": "Responsable : {owner}",
+    "incrementCount": "{count, plural, one {# incrément} other {# incréments}}",
+    "restore": "Restaurer",
+    "archive": "Archiver",
+    "productArchived": "Produit archivé",
+    "productRestored": "Produit restauré",
+    "productDeleted": "Produit supprimé",
+    "confirmDelete": "Supprimer « {name} » ? Cette action est irréversible.",
+    "confirmDeleteWithIncrements": "Supprimer « {name} » et ses {count} incrément(s) ? Cette action est irréversible."
+  },
+  "SignIn": {
+    "description": "Planification de roadmap multi-produits. Connectez-vous pour continuer.",
+    "error": "La connexion a échoué. Veuillez réessayer.",
+    "continueWithGoogle": "Continuer avec Google",
+    "continueAsDemo": "Continuer en tant qu'utilisateur de démo",
+    "notConfigured": "La connexion Google n'est pas configurée. Définissez <idCode>AUTH_GOOGLE_ID</idCode> et <secretCode>AUTH_GOOGLE_SECRET</secretCode> pour l'activer."
+  },
+  "ErrorPage": {
+    "title": "Une erreur est survenue",
+    "fallbackMessage": "Une erreur inattendue est survenue lors du chargement de cette page.",
+    "tryAgain": "Réessayer"
+  },
+  "RoadmapPage": {
+    "title": "Roadmap",
+    "description": "Incréments de tous les produits avec timeline et dépendances inter-produits.",
+    "dbUnreachableTitle": "Base de données injoignable",
+    "dbUnreachableBody": "Roadpack n’a pas pu se connecter à la base de données. Vérifiez que <dbUrl></dbUrl> est défini dans votre fichier <envFile></envFile>, puis exécutez :"
+  },
+  "ProductsPage": {
+    "dbNotReachable": "Base de données inaccessible",
+    "dbNotReachableHint": "Définissez <code>DATABASE_URL</code> dans <code>.env</code>, puis exécutez <code>pnpm db:push</code> et <code>pnpm db:seed</code>."
+  }
+}

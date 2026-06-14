@@ -1,0 +1,292 @@
+{
+  "Metadata": {
+    "title": "Roadpack — Product Roadmap",
+    "description": "Multi-product roadmap planning: increments, timeline and cross-product dependencies."
+  },
+  "TopNav": {
+    "roadmap": "Roadmap",
+    "products": "Products",
+    "account": "Account",
+    "signedIn": "Signed in",
+    "signOut": "Sign out"
+  },
+  "ThemeToggle": {
+    "toggle": "Toggle theme",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme"
+  },
+  "LanguageToggle": {
+    "label": "Change language"
+  },
+  "Common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "remove": "Remove",
+    "close": "Close",
+    "create": "Create",
+    "update": "Update",
+    "loading": "Loading…",
+    "search": "Search",
+    "all": "All",
+    "none": "None",
+    "optional": "Optional"
+  },
+  "Status": {
+    "planned": "Planned",
+    "in_progress": "In progress",
+    "blocked": "Blocked",
+    "done": "Done",
+    "cancelled": "Cancelled"
+  },
+  "ProductStatus": {
+    "discovery": "Discovery",
+    "active": "Active",
+    "maintenance": "Maintenance",
+    "sunset": "Sunset"
+  },
+  "Risk": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "Priority": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "critical": "Critical"
+  },
+  "DependencyType": {
+    "depends_on": "Depends on",
+    "blocks": "Blocks",
+    "relates_to": "Relates to"
+  },
+  "Criticality": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "Errors": {
+    "validationFailed": "Validation failed",
+    "invalidDate": "Invalid date",
+    "endBeforeStart": "End date cannot be before the start date",
+    "dependencyCycle": "This dependency would create a cycle in the blocking-dependency graph.",
+    "dependencyDuplicate": "This dependency already exists.",
+    "unauthorized": "Your session has expired. Please sign in again."
+  },
+  "Validation": {
+    "nameRequired": "Name is required",
+    "colorHex": "Color must be a hex value like #6366f1",
+    "kpiLabelRequired": "KPI label is required",
+    "selectProduct": "Select a product",
+    "titleRequired": "Title is required",
+    "invalidDate": "Use a valid date",
+    "endBeforeStart": "End date cannot be before the start date",
+    "selfDependency": "An increment cannot depend on itself",
+    "tooLong": "This value is too long",
+    "outOfRange": "Value is out of the allowed range"
+  },
+  "Warnings": {
+    "startsBeforeDependencyEnds": "Starts ({start}) before \"{dep}\" ends ({end}).",
+    "blockedStartsBeforeEnd": "\"{dep}\" starts ({start}) before this increment ends ({end}).",
+    "currentlyBlocked": "This increment is currently marked as blocked."
+  },
+  "RoadmapView": {
+    "timeline": "Timeline",
+    "table": "Table",
+    "product": "Product",
+    "increment": "Increment",
+    "addProductFirst": "Add a product first",
+    "noIncrementsMatch": "No increments match the current filters.",
+    "dependencyRemoved": "Dependency removed",
+    "dependenciesRemoved": "Dependencies removed",
+    "removeDependencyTitle": "Remove this dependency?",
+    "removeDependenciesTitle": "Remove these dependencies?",
+    "removeDependencyDescription": "This deletes the link between the increments. It does not change their dates or status.",
+    "noProductsTitle": "No products yet",
+    "noProductsDescription": "Create your first product to start planning increments on the roadmap.",
+    "addProduct": "Add product"
+  },
+  "GanttChart": {
+    "hint": "Double-click a bar to edit · drag to reschedule · drag edges to resize · double-click an arrow to remove it · click empty space to add",
+    "addIncrementTo": "Add increment to {product}",
+    "removeDependencyHint": "Double-click to remove this dependency",
+    "quickAddLabel": "Quick add:",
+    "legendRisk": "High risk",
+    "legendBlocked": "Blocked",
+    "emptyState": "No increments match the current filters. Click a product above to add one."
+  },
+  "Filters": {
+    "product": "Product",
+    "status": "Status",
+    "owner": "Owner",
+    "risk": "Risk",
+    "tag": "Tag",
+    "allProducts": "All products",
+    "allStatuses": "All statuses",
+    "allOwners": "All owners",
+    "allRisks": "All risks",
+    "allTags": "All tags",
+    "allSummary": "{label}: All",
+    "selectedSummary": "{label}: {value}",
+    "clear": "Clear"
+  },
+  "Badges": {
+    "riskLabel": "{level} risk",
+    "confidence": "{value}% confidence",
+    "crossProduct": "Cross-product"
+  },
+  "SummaryCards": {
+    "products": "Products",
+    "increments": "Increments",
+    "delayedBlocked": "Delayed / blocked",
+    "blockingDeps": "Blocking deps",
+    "valueCost": "Value / Cost",
+    "totalAcrossRoadmap": "Total across roadmap",
+    "valueCostRatio": "Value/Cost ratio",
+    "higherIsBetter": "Higher is better",
+    "incrementsByStatus": "Increments by status"
+  },
+  "TableView": {
+    "product": "Product",
+    "increment": "Increment",
+    "status": "Status",
+    "start": "Start",
+    "end": "End",
+    "owner": "Owner",
+    "value": "Value",
+    "cost": "Cost",
+    "risk": "Risk",
+    "confidence": "Conf.",
+    "deps": "Deps",
+    "depsTooltip": "Outgoing dependencies"
+  },
+  "IncrementDrawer": {
+    "deleteConfirm": "Delete \"{title}\"? This cannot be undone.",
+    "incrementDeleted": "Increment deleted",
+    "pickTargetIncrement": "Pick a target increment",
+    "dependencyAdded": "Dependency added",
+    "dependencyRemoved": "Dependency removed",
+    "incrementDetails": "Increment details",
+    "description": "Description",
+    "owner": "Owner",
+    "timeline": "Timeline",
+    "progress": "Progress",
+    "effort": "Effort",
+    "effortPts": "{pts} pts",
+    "value": "Value",
+    "cost": "Cost",
+    "valueCostScore": "Value / Cost score",
+    "targetSegment": "Target segment",
+    "businessGoal": "Business goal",
+    "tags": "Tags",
+    "kpis": "KPIs",
+    "noKpis": "No KPIs defined.",
+    "dependenciesLabel": "Outgoing dependencies",
+    "noOutgoingDependencies": "No outgoing dependencies.",
+    "dependedOnBy": "Incoming dependencies",
+    "addDependency": "Add a dependency",
+    "targetIncrementPlaceholder": "Target increment…",
+    "dependencyTypeLabel": "Type",
+    "dependencyCriticalityLabel": "Criticality",
+    "criticalityOption": "{level} criticality",
+    "addDependencyButton": "Add dependency",
+    "removeDependencyConfirmTitle": "Remove this dependency?",
+    "removeDependencyConfirmBody": "This deletes the link between the increments. It does not change their dates or status.",
+    "notes": "Notes"
+  },
+  "IncrementForm": {
+    "titleEdit": "Edit increment",
+    "titleNew": "New increment",
+    "description": "Define scope, schedule, value and risk. Dependencies are managed from the detail panel.",
+    "fieldProduct": "Product",
+    "placeholderProduct": "Select a product",
+    "fieldTitle": "Title",
+    "placeholderTitle": "e.g. Refonte tunnel souscription",
+    "fieldDescription": "Description",
+    "fieldStartDate": "Start date",
+    "fieldEndDate": "End date",
+    "fieldStatus": "Status",
+    "fieldOwner": "Owner",
+    "fieldPriority": "Priority",
+    "fieldRiskLevel": "Risk level",
+    "fieldValue": "Value",
+    "fieldCost": "Cost",
+    "fieldCurrency": "Currency",
+    "fieldEffort": "Effort (pts)",
+    "fieldConfidence": "Confidence (%)",
+    "fieldProgress": "Progress (%)",
+    "fieldTags": "Tags (comma-separated)",
+    "placeholderTags": "acquisition, mobile, conversion",
+    "fieldTargetSegment": "Target segment",
+    "fieldBusinessGoal": "Business goal",
+    "fieldNotes": "Notes",
+    "kpisLabel": "KPIs",
+    "addKpi": "Add KPI",
+    "kpiLabel": "Label",
+    "kpiCurrent": "Current",
+    "kpiTarget": "Target",
+    "kpiUnit": "Unit",
+    "kpiIncompleteRow": "Add a label to each KPI or remove the incomplete rows.",
+    "submitSave": "Save changes",
+    "submitCreate": "Create increment",
+    "toastCreated": "Increment created",
+    "toastUpdated": "Increment updated"
+  },
+  "ProductForm": {
+    "editTitle": "Edit product",
+    "newTitle": "New product",
+    "description": "Products group increments on the roadmap.",
+    "nameLabel": "Name",
+    "colorLabel": "Color",
+    "ownerLabel": "Owner",
+    "statusLabel": "Status",
+    "strategicHorizonLabel": "Strategic horizon",
+    "strategicHorizonPlaceholder": "e.g. 2026 — Growth",
+    "descriptionLabel": "Description",
+    "saveChanges": "Save changes",
+    "createProduct": "Create product",
+    "created": "Product created",
+    "updated": "Product updated"
+  },
+  "ProductsManager": {
+    "title": "Products",
+    "subtitle": "Manage the products that group your roadmap increments.",
+    "addProduct": "Add product",
+    "emptyState": "No products yet. Create your first one to get started.",
+    "archived": "Archived",
+    "owner": "Owner: {owner}",
+    "incrementCount": "{count, plural, one {# increment} other {# increments}}",
+    "restore": "Restore",
+    "archive": "Archive",
+    "productArchived": "Product archived",
+    "productRestored": "Product restored",
+    "productDeleted": "Product deleted",
+    "confirmDelete": "Delete \"{name}\"? This cannot be undone.",
+    "confirmDeleteWithIncrements": "Delete \"{name}\" and its {count} increment(s)? This cannot be undone."
+  },
+  "SignIn": {
+    "description": "Multi-product roadmap planning. Sign in to continue.",
+    "error": "Sign-in failed. Please try again.",
+    "continueWithGoogle": "Continue with Google",
+    "continueAsDemo": "Continue as demo user",
+    "notConfigured": "Google sign-in is not configured. Set <idCode>AUTH_GOOGLE_ID</idCode> and <secretCode>AUTH_GOOGLE_SECRET</secretCode> to enable it."
+  },
+  "ErrorPage": {
+    "title": "Something went wrong",
+    "fallbackMessage": "An unexpected error occurred while loading this page.",
+    "tryAgain": "Try again"
+  },
+  "RoadmapPage": {
+    "title": "Roadmap",
+    "description": "Increments across all products with timeline and cross-product dependencies.",
+    "dbUnreachableTitle": "Database not reachable",
+    "dbUnreachableBody": "Roadpack could not connect to the database. Make sure <dbUrl></dbUrl> is set in your <envFile></envFile> file, then run:"
+  },
+  "ProductsPage": {
+    "dbNotReachable": "Database not reachable",
+    "dbNotReachableHint": "Set <code>DATABASE_URL</code> in <code>.env</code>, then run <code>pnpm db:push</code> and <code>pnpm db:seed</code>."
+  }
+}

@@ -1,0 +1,39 @@
+# Local Neon-compatible stack for development.
+#
+#   • postgres            — a real Postgres 17 instance (used by drizzle-kit on :5432)
+#   • neon-proxy          — speaks Neon's HTTP /sql protocol on :4444, forwarding to postgres
+#                           (used by the app's @neondatabase/serverless driver at runtime)
+#
+# db.localtest.me resolves to 127.0.0.1, so the app and drizzle-kit reach these
+# containers from the host. Start with:  docker compose up -d
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: roadpack
+    ports:
+      - "5432:5432"
+    volumes:
+      - roadpack_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  neon-proxy:
+    image: ghcr.io/timowilhelm/local-neon-http-proxy:main
+    restart: unless-stopped
+    environment:
+      PG_CONNECTION_STRING: postgres://postgres:postgres@postgres:5432/roadpack
+    ports:
+      - "4444:4444"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  roadpack_pgdata:
