@@ -41,6 +41,9 @@ type FittableGantt = {
     mode?: string | FrappeViewMode,
     keepScroll?: boolean,
   ) => void;
+  // The "Today" button frappe creates; its text is hardcoded English, so we
+  // override it with the localized label after construction.
+  $today_button?: HTMLElement;
 };
 
 // Build the three offered scales with LOCALIZED dropdown labels (frappe renders
@@ -838,6 +841,10 @@ export function GanttChart({
         // dropdown); switch to Month before the first fit. Synchronous and
         // pre-paint, so there's no visible Week flash.
         (gantt as FittableGantt).change_view_mode?.(initialMode);
+
+        // frappe hardcodes the today-button label to "Today"; localize it.
+        const todayBtn = (gantt as FittableGantt).$today_button;
+        if (todayBtn) todayBtn.textContent = t("today");
 
         // Shrink the column width so the whole date range fits the container
         // width (no horizontal scroll) when it reasonably can, keeping a floor

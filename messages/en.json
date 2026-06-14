@@ -124,7 +124,8 @@
     "emptyState": "No increments match the current filters. Click a product above to add one.",
     "viewWeek": "Week",
     "viewMonth": "Month",
-    "viewYear": "Year"
+    "viewYear": "Year",
+    "today": "Today"
   },
   "Filters": {
     "product": "Product",

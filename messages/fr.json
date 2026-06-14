@@ -124,7 +124,8 @@
     "emptyState": "Aucun incrément ne correspond aux filtres actuels. Cliquez sur un produit ci-dessus pour en ajouter un.",
     "viewWeek": "Semaine",
     "viewMonth": "Mois",
-    "viewYear": "Année"
+    "viewYear": "Année",
+    "today": "Aujourd'hui"
   },
   "Filters": {
     "product": "Produit",
