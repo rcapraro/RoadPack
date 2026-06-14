@@ -102,6 +102,9 @@
     "noIncrementsMatch": "No increments match the current filters.",
     "dependencyRemoved": "Dependency removed",
     "dependenciesRemoved": "Dependencies removed",
+    "incrementRemoved": "Increment deleted",
+    "deleteIncrementTitle": "Delete \"{title}\"?",
+    "deleteIncrementDescription": "This permanently deletes the increment and its dependencies. This cannot be undone.",
     "removeDependencyTitle": "Remove this dependency?",
     "removeDependenciesTitle": "Remove these dependencies?",
     "removeDependencyDescription": "This deletes the link between the increments. It does not change their dates or status.",
@@ -111,14 +114,17 @@
   },
   "GanttChart": {
     "helpLabel": "Help",
-    "hint": "Double-click a bar to edit · drag to reschedule · drag edges to resize · double-click an arrow to remove it",
+    "hint": "Double-click a bar to edit · drag to reschedule · drag edges to resize · double-click an arrow to remove it · click a bar or arrow to select, then press Delete to remove it",
     "addIncrementTo": "Add increment to {product}",
-    "removeDependencyHint": "Double-click to remove this dependency",
+    "removeDependencyHint": "Double-click — or select and press Delete — to remove this dependency",
     "quickAddLabel": "Quick add:",
     "legendRisk": "High risk",
     "legendBlocked": "Blocked",
     "legendNotStarted": "Not started",
-    "emptyState": "No increments match the current filters. Click a product above to add one."
+    "emptyState": "No increments match the current filters. Click a product above to add one.",
+    "viewWeek": "Week",
+    "viewMonth": "Month",
+    "viewYear": "Year"
   },
   "Filters": {
     "product": "Product",

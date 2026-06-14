@@ -19,24 +19,24 @@ import { Button } from "@/components/ui/button";
  */
 export function ConfirmDialog({
   open,
-  onOpenChange,
+  onOpenChangeAction,
   title,
   description,
   confirmLabel,
-  onConfirm,
+  onConfirmAction,
   pending,
 }: {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onOpenChangeAction: (open: boolean) => void;
   title: string;
   description?: string;
   confirmLabel?: string;
-  onConfirm: () => void;
+  onConfirmAction: () => void;
   pending?: boolean;
 }) {
   const tCommon = useTranslations("Common");
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChangeAction}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -45,12 +45,12 @@ export function ConfirmDialog({
         <DialogFooter>
           <Button
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={() => onOpenChangeAction(false)}
             disabled={pending}
           >
             {tCommon("cancel")}
           </Button>
-          <Button variant="destructive" onClick={onConfirm} disabled={pending}>
+          <Button variant="destructive" onClick={onConfirmAction} disabled={pending}>
             {confirmLabel ?? tCommon("delete")}
           </Button>
         </DialogFooter>

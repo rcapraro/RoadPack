@@ -35,11 +35,11 @@ import { cn } from "@/lib/utils";
 
 export function ProductForm({
   open,
-  onOpenChange,
+  onOpenChangeAction,
   product,
 }: {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onOpenChangeAction: (open: boolean) => void;
   product: Product | null;
 }) {
   const t = useTranslations("ProductForm");
@@ -92,7 +92,7 @@ export function ProductForm({
         : await createProduct(payload);
       if (res.ok) {
         toast.success(product ? t("updated") : t("created"));
-        onOpenChange(false);
+        onOpenChangeAction(false);
         router.refresh();
       } else {
         setErrors(res.fieldErrors ?? {});
@@ -102,7 +102,7 @@ export function ProductForm({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChangeAction}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{product ? t("editTitle") : t("newTitle")}</DialogTitle>
@@ -190,7 +190,7 @@ export function ProductForm({
         <DialogFooter>
           <Button
             variant="outline"
-            onClick={() => onOpenChange(false)}
+            onClick={() => onOpenChangeAction(false)}
             disabled={isPending}
           >
             {tCommon("cancel")}

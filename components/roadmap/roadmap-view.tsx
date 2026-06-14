@@ -21,7 +21,11 @@ import { TableView } from "@/components/roadmap/table-view";
 import { IncrementDrawer } from "@/components/increment/increment-drawer";
 import { IncrementForm } from "@/components/increment/increment-form";
 import { ProductForm } from "@/components/product/product-form";
-import { updateIncrementDates } from "@/lib/actions/increments";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import {
+  deleteIncrement,
+  updateIncrementDates,
+} from "@/lib/actions/increments";
 import { deleteDependency } from "@/lib/actions/dependencies";
 import { cn } from "@/lib/utils";
 import {
@@ -69,6 +73,9 @@ export function RoadmapView({
   const [depsToDelete, setDepsToDelete] = useState<ResolvedDependency[] | null>(
     null,
   );
+  // Increment queued for confirmed deletion (Delete pressed on a selected bar).
+  const [incToDelete, setIncToDelete] =
+    useState<IncrementWithRelations | null>(null);
 
   const selected =
     allIncrements.find((i) => i.id === selectedId) ?? null;
@@ -98,11 +105,12 @@ export function RoadmapView({
     });
   }
 
-  // The arrow is drawn prerequisite (fromId) → dependent (toId). That maps back
-  // to a `depends_on` edge (dependent depends on prerequisite) and/or a `blocks`
-  // edge (prerequisite blocks dependent) — match both so the right row(s) are
-  // offered for deletion.
-  function handleArrowDoubleClick(fromId: string, toId: string) {
+  // Requested from the chart (arrow double-click, or select + Delete). The arrow
+  // is drawn prerequisite (fromId) → dependent (toId). That maps back to a
+  // `depends_on` edge (dependent depends on prerequisite) and/or a `blocks` edge
+  // (prerequisite blocks dependent) — match both so the right row(s) are offered
+  // for deletion.
+  function handleRequestDeleteDependency(fromId: string, toId: string) {
     const matches = allIncrements
       .flatMap((i) => i.dependencies)
       .filter(
@@ -134,6 +142,26 @@ export function RoadmapView({
             ? t("dependenciesRemoved")
             : t("dependencyRemoved"),
         );
+      }
+      router.refresh();
+    });
+  }
+
+  function handleRequestDeleteIncrement(id: string) {
+    const inc = allIncrements.find((i) => i.id === id);
+    if (inc) setIncToDelete(inc);
+  }
+
+  function handleConfirmDeleteIncrement() {
+    const inc = incToDelete;
+    if (!inc) return;
+    setIncToDelete(null);
+    startTransition(async () => {
+      const res = await deleteIncrement(inc.id);
+      if (!res.ok) {
+        toast.error(res.error);
+      } else {
+        toast.success(t("incrementRemoved"));
       }
       router.refresh();
     });
@@ -190,12 +218,13 @@ export function RoadmapView({
         <GanttChart
           products={products}
           increments={visibleIncrements}
-          onSelect={setSelectedId}
-          onCreateAt={(productId, startDate, endDate) =>
+          onSelectAction={setSelectedId}
+          onCreateAtAction={(productId, startDate, endDate) =>
             openCreateIncrement({ productId, startDate, endDate })
           }
-          onUpdateDates={handleUpdateDates}
-          onDeleteDependency={handleArrowDoubleClick}
+          onUpdateDatesAction={handleUpdateDates}
+          onDeleteDependencyAction={handleRequestDeleteDependency}
+          onRequestDeleteIncrementAction={handleRequestDeleteIncrement}
           defaultCreateProductId={activeProductFilter}
         />
       ) : visibleIncrements.length === 0 ? (
@@ -203,20 +232,20 @@ export function RoadmapView({
           {t("noIncrementsMatch")}
         </div>
       ) : (
-        <TableView increments={visibleIncrements} onSelect={setSelectedId} />
+        <TableView increments={visibleIncrements} onSelectAction={setSelectedId} />
       )}
 
       <IncrementDrawer
         increment={selected}
         allIncrements={allIncrements}
         open={selectedId !== null}
-        onOpenChange={(o) => !o && setSelectedId(null)}
-        onEdit={openEditIncrement}
+        onOpenChangeAction={(o) => !o && setSelectedId(null)}
+        onEditAction={openEditIncrement}
       />
 
       <IncrementForm
         open={incrementFormOpen}
-        onOpenChange={setIncrementFormOpen}
+        onOpenChangeAction={setIncrementFormOpen}
         products={products}
         increment={editingIncrement}
         defaultProductId={createDefaults.productId}
@@ -226,7 +255,7 @@ export function RoadmapView({
 
       <ProductForm
         open={productFormOpen}
-        onOpenChange={setProductFormOpen}
+        onOpenChangeAction={setProductFormOpen}
         product={null}
       />
 
@@ -269,6 +298,14 @@ export function RoadmapView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={incToDelete !== null}
+        onOpenChangeAction={(o) => !o && setIncToDelete(null)}
+        title={t("deleteIncrementTitle", { title: incToDelete?.title ?? "" })}
+        description={t("deleteIncrementDescription")}
+        onConfirmAction={handleConfirmDeleteIncrement}
+      />
     </div>
   );
 }

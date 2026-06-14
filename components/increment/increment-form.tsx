@@ -120,7 +120,7 @@ function fromIncrement(inc: IncrementWithRelations): FormState {
 
 export function IncrementForm({
   open,
-  onOpenChange,
+  onOpenChangeAction,
   products,
   increment,
   defaultProductId,
@@ -128,7 +128,7 @@ export function IncrementForm({
   defaultEndDate,
 }: {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onOpenChangeAction: (open: boolean) => void;
   products: Product[];
   increment: IncrementWithRelations | null;
   defaultProductId?: string;
@@ -257,7 +257,7 @@ export function IncrementForm({
         toast.success(
           increment ? t("toastUpdated") : t("toastCreated"),
         );
-        onOpenChange(false);
+        onOpenChangeAction(false);
         router.refresh();
       } else {
         setErrors(res.fieldErrors ?? {});
@@ -267,7 +267,7 @@ export function IncrementForm({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChangeAction}>
       <SheetContent
         resizable
         storageKey="roadpack:increment-form-width"
@@ -584,7 +584,7 @@ export function IncrementForm({
           <Button
             variant="outline"
             className="flex-1"
-            onClick={() => onOpenChange(false)}
+            onClick={() => onOpenChangeAction(false)}
             disabled={isPending}
           >
             {tCommon("cancel")}

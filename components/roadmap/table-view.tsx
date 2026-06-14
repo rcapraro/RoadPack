@@ -18,10 +18,10 @@ import type { IncrementWithRelations } from "@/lib/domain/types";
 
 export function TableView({
   increments,
-  onSelect,
+  onSelectAction,
 }: {
   increments: IncrementWithRelations[];
-  onSelect: (incrementId: string) => void;
+  onSelectAction: (incrementId: string) => void;
 }) {
   const t = useTranslations("TableView");
   return (
@@ -52,7 +52,7 @@ export function TableView({
             return (
               <TableRow
                 key={inc.id}
-                onClick={() => onSelect(inc.id)}
+                onClick={() => onSelectAction(inc.id)}
                 className="cursor-pointer"
               >
                 <TableCell>

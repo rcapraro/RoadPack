@@ -101,9 +101,12 @@ export const DEPENDENCY_TYPES: DependencyType[] = [
 export const CRITICALITIES: Criticality[] = ["low", "medium", "high"];
 
 /** A curated JEWEL-tone palette for new products — rich, saturated hues that
-    sit well against the violet+gold premium theme. */
+    sit well against the violet+gold premium theme. Spread evenly around the hue
+    wheel so adjacent products stay distinguishable, and deliberately skipping
+    the violet band (~260°) so a product color can't be confused with the violet
+    selection accent (--rp-selected) or the gold "today" marker. */
 export const PRODUCT_COLORS = [
-  "#7c3aed", // amethyst
+  "#ea580c", // carnelian (replaces the old amethyst, which matched the accent)
   "#b8860b", // bronze-gold (distinct from the Gantt "today" gold marker)
   "#059669", // emerald
   "#e11d48", // ruby
@@ -111,4 +114,6 @@ export const PRODUCT_COLORS = [
   "#c026d3", // fuchsia
   "#0d9488", // teal
   "#4f46e5", // royal indigo
+  "#65a30d", // peridot (chartreuse)
+  "#db2777", // rose
 ];

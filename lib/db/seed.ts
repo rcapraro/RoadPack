@@ -27,7 +27,7 @@ async function seed() {
     .values([
       {
         name: "Suite Epargne",
-        color: "#7c3aed",
+        color: "#ea580c",
         owner: "Camille Laurent",
         description:
           "Parcours d'épargne digital : souscription, simulation et gestion documentaire pour les clients particuliers.",

@@ -102,6 +102,9 @@
     "noIncrementsMatch": "Aucun incrément ne correspond aux filtres actuels.",
     "dependencyRemoved": "Dépendance supprimée",
     "dependenciesRemoved": "Dépendances supprimées",
+    "incrementRemoved": "Incrément supprimé",
+    "deleteIncrementTitle": "Supprimer « {title} » ?",
+    "deleteIncrementDescription": "Cela supprime définitivement l'incrément et ses dépendances. Cette action est irréversible.",
     "removeDependencyTitle": "Supprimer cette dépendance ?",
     "removeDependenciesTitle": "Supprimer ces dépendances ?",
     "removeDependencyDescription": "Cela supprime le lien entre les incréments. Leurs dates et leur statut restent inchangés.",
@@ -111,14 +114,17 @@
   },
   "GanttChart": {
     "helpLabel": "Aide",
-    "hint": "Double-cliquez sur une barre pour modifier · glissez pour reprogrammer · glissez les bords pour redimensionner · double-cliquez sur une flèche pour la supprimer",
+    "hint": "Double-cliquez sur une barre pour modifier · glissez pour reprogrammer · glissez les bords pour redimensionner · double-cliquez sur une flèche pour la supprimer · cliquez sur une barre ou une flèche pour la sélectionner, puis appuyez sur Suppr pour la supprimer",
     "addIncrementTo": "Ajouter un incrément à {product}",
-    "removeDependencyHint": "Double-cliquez pour supprimer cette dépendance",
+    "removeDependencyHint": "Double-cliquez — ou sélectionnez puis appuyez sur Suppr — pour supprimer cette dépendance",
     "quickAddLabel": "Ajout rapide :",
     "legendRisk": "Risque élevé",
     "legendBlocked": "Bloqué",
     "legendNotStarted": "Non commencé",
-    "emptyState": "Aucun incrément ne correspond aux filtres actuels. Cliquez sur un produit ci-dessus pour en ajouter un."
+    "emptyState": "Aucun incrément ne correspond aux filtres actuels. Cliquez sur un produit ci-dessus pour en ajouter un.",
+    "viewWeek": "Semaine",
+    "viewMonth": "Mois",
+    "viewYear": "Année"
   },
   "Filters": {
     "product": "Produit",

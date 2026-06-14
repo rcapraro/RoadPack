@@ -181,13 +181,13 @@ export function ProductsManager({
 
       <ProductForm
         open={formOpen}
-        onOpenChange={setFormOpen}
+        onOpenChangeAction={setFormOpen}
         product={editing}
       />
 
       <ConfirmDialog
         open={toDelete !== null}
-        onOpenChange={(o) => !o && setToDelete(null)}
+        onOpenChangeAction={(o) => !o && setToDelete(null)}
         title={
           toDelete
             ? deleteCount
@@ -198,7 +198,7 @@ export function ProductsManager({
               : t("confirmDelete", { name: toDelete.name })
             : ""
         }
-        onConfirm={performDelete}
+        onConfirmAction={performDelete}
         pending={isPending}
       />
     </div>

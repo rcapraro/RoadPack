@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CircleQuestionMark, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { type FrappeViewMode } from "frappe-gantt";
 
 import "./frappe-gantt.css";
 import {
@@ -33,9 +34,55 @@ const MIN_FIT_RATIO = 0.65;
 // Minimal shape of the frappe-gantt instance internals we read to fit columns.
 type FittableGantt = {
   config?: { column_width?: number; view_mode?: { column_width?: number } };
+  options?: { column_width?: number };
   dates?: unknown[];
-  update_options?: (opts: { column_width: number }) => void;
+  // Re-render at the current (or given) view mode; second arg preserves scroll.
+  change_view_mode?: (
+    mode?: string | FrappeViewMode,
+    keepScroll?: boolean,
+  ) => void;
 };
+
+// Build the three offered scales with LOCALIZED dropdown labels (frappe renders
+// each <option> from the mode's `name` and resolves selections by it, so the
+// label IS the name), ordered Week → Month → Year.
+//
+// Week/Year are cloned from frappe's built-ins (Gantt.VIEW_MODE) so their date
+// formatters are preserved verbatim and only the displayed label changes. Month
+// is authored from scratch because frappe's built-in declares its lower row as
+// the STRING "MMMM", which frappe compiles once into a closure bound to the
+// first instance's language — so month names would never re-translate after a
+// locale switch. A FUNCTION lower_text is instead called with the live `lang`
+// every render (Intl long month, capitalized to match frappe's formatting).
+//
+// frappe forces view_mode = view_modes[0], so the requested Week-first order
+// would make Week the initial scale; we return `initial` (Month — the readable
+// default for a multi-year roadmap) separately and switch to it after init.
+function buildViewModes(
+  Gantt: { VIEW_MODE: Record<string, FrappeViewMode> },
+  labels: { week: string; month: string; year: string },
+): { modes: FrappeViewMode[]; initial: FrappeViewMode } {
+  const month: FrappeViewMode = {
+    name: labels.month,
+    padding: "2m",
+    step: "1m",
+    column_width: 120,
+    date_format: "YYYY-MM",
+    lower_text: (date: Date, _prev: Date | null, lang: string) => {
+      const m = new Intl.DateTimeFormat(lang, { month: "long" }).format(date);
+      return m.charAt(0).toUpperCase() + m.slice(1);
+    },
+    upper_text: (date: Date, prev: Date | null) =>
+      !prev || date.getFullYear() !== prev.getFullYear()
+        ? String(date.getFullYear())
+        : "",
+    thick_line: (date: Date) => date.getMonth() % 3 === 0,
+    snap_at: "7d",
+  };
+  const week: FrappeViewMode = { ...Gantt.VIEW_MODE.WEEK, name: labels.week };
+  const year: FrappeViewMode = { ...Gantt.VIEW_MODE.YEAR, name: labels.year };
+  return { modes: [week, month, year], initial: month };
+}
 
 // frappe-gantt parses our "YYYY-MM-DD" strings as LOCAL dates and hands back
 // local Date objects in its callbacks, so we format with local getters to
@@ -97,7 +144,45 @@ function syncArrowHits(root: HTMLElement) {
   });
 }
 
+// The currently selected chart entity: a task bar (by id) or a dependency arrow
+// (by its prerequisite→dependent endpoints). Drives the highlight and what the
+// Delete key removes.
+type Selection =
+  | { kind: "bar"; id: string }
+  | { kind: "arrow"; from: string; to: string };
+
+// Paint the persistent selection highlight: a violet ring on the selected bar
+// or a thickened violet stroke on the selected arrow. Targets the VISIBLE arrow
+// path only (the transparent hit overlay shares its data-from/data-to, so we
+// exclude it). Clears any prior highlight first, so it doubles as a deselect.
+// Called whenever the selection changes and after each (re)render, since frappe
+// wipes the DOM on re-init.
+function applySelection(root: HTMLElement, sel: Selection | null) {
+  root
+    .querySelectorAll(".rp-selected")
+    .forEach((n) => n.classList.remove("rp-selected"));
+  if (!sel) return;
+  if (sel.kind === "bar") {
+    root
+      .querySelector(`.bar-wrapper[data-id="${CSS.escape(sel.id)}"]`)
+      ?.classList.add("rp-selected");
+  } else {
+    root
+      .querySelectorAll(
+        `.arrow path:not(.${ARROW_HIT_CLASS})[data-from="${CSS.escape(sel.from)}"][data-to="${CSS.escape(sel.to)}"]`,
+      )
+      .forEach((p) => p.classList.add("rp-selected"));
+  }
+}
+
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+// Bar-label layout (see applyBarLabels / positionLabelBackdrop).
+const LABEL_FIT_PAD = 6; // breathing room for the text inside the bar, each side
+const LABEL_MIN_WIDTH = 16; // below this the text is dropped (tooltip still shows)
+const PILL_PAD_X = 4; // translucent pill padding around the glyph box
+const PILL_PAD_Y = 1.5;
+const PILL_RADIUS = 3;
 
 // frappe paints a bar's track flat gray and overlays a solid product-color
 // PROGRESS fill sized to `progress`%. We replace the gray track with a diagonal
@@ -138,7 +223,7 @@ function applyBarHatch(root: HTMLElement, colorById: Map<string, string>) {
     bg.setAttribute("fill", color);
     bg.setAttribute("fill-opacity", "0.13");
     const stripe = document.createElementNS(SVG_NS, "rect");
-    stripe.setAttribute("width", "1.5");
+    stripe.setAttribute("width", "1");
     stripe.setAttribute("height", "9");
     stripe.setAttribute("fill", color);
     stripe.setAttribute("fill-opacity", "0.5");
@@ -166,8 +251,50 @@ function applyBarHatch(root: HTMLElement, colorById: Map<string, string>) {
 // frappe (re)positions labels from a requestAnimationFrame (and re-adds `big`),
 // so this must run AFTER that — call it from a rAF, and reapply after re-init,
 // view changes, and drags resize the bars.
+
+// Size and position the translucent pill behind a single bar label, measured
+// from the label's CURRENTLY-rendered glyph box. Split out of applyBarLabels so
+// the same logic can run from the MutationObserver in the render effect: frappe
+// moves only `.bar-label` during a drag/resize (update_label_position), never
+// our injected `.rp-label-bg`, so without this the pill desyncs — and because
+// frappe skips the trailing on_date_change when a resize ends mid-day, the
+// stale pill would otherwise never get re-synced.
+//
+// The caller may pass a box it already measured (with text-anchor:start the
+// glyph's left edge is `labelX`), letting applyBarLabels reuse its single
+// getBBox instead of forcing a second reflow per bar. The observer path passes
+// nothing and re-measures fresh — anchor-independent.
+function positionLabelBackdrop(
+  label: SVGTextElement,
+  box?: DOMRect,
+  labelX?: number,
+) {
+  const parent = label.parentNode as Element | null;
+  if (!parent) return;
+  // Bar too narrow for any text: applyBarLabels cleared it — drop the pill too.
+  if (!label.textContent) {
+    parent.querySelector(".rp-label-bg")?.remove();
+    return;
+  }
+  let bg = parent.querySelector<SVGRectElement>(".rp-label-bg");
+  if (!bg) {
+    bg = document.createElementNS(SVG_NS, "rect") as SVGRectElement;
+    bg.setAttribute("class", "rp-label-bg");
+    parent.insertBefore(bg, label);
+  }
+  // Reuse the caller's measurement when given; otherwise measure now. y/width/
+  // height are position-independent; x comes from labelX (provided) or the
+  // freshly-measured box.x.
+  const measured = box ?? label.getBBox();
+  const x = labelX ?? measured.x;
+  bg.setAttribute("x", String(x - PILL_PAD_X));
+  bg.setAttribute("y", String(measured.y - PILL_PAD_Y));
+  bg.setAttribute("width", String(measured.width + PILL_PAD_X * 2));
+  bg.setAttribute("height", String(measured.height + PILL_PAD_Y * 2));
+  bg.setAttribute("rx", String(PILL_RADIUS));
+}
+
 function applyBarLabels(root: HTMLElement) {
-  const PAD_X = 6; // breathing room inside the bar, each side
   root.querySelectorAll<SVGGElement>(".bar-wrapper").forEach((w) => {
     const bar = w.querySelector<SVGRectElement>(".bar");
     const label = w.querySelector<SVGTextElement>(".bar-label");
@@ -191,47 +318,54 @@ function applyBarLabels(root: HTMLElement) {
 
     const barX = parseFloat(bar.getAttribute("x") || "0");
     const barW = parseFloat(bar.getAttribute("width") || "0");
-    const maxW = barW - PAD_X * 2;
+    const maxW = barW - LABEL_FIT_PAD * 2;
 
-    // Re-center inside the bar, overriding frappe's right-aligned `big` layout.
+    // Center inside the bar using frappe's OWN layout math — text-anchor:start
+    // with x = barX + barW/2 − labelWidth/2 (set after truncation, below) —
+    // rather than text-anchor:middle + x = center. frappe re-runs
+    // update_label_position() on click and drag and only sets `x` (never the
+    // anchor); with a middle anchor its x left-shifted the text by half its
+    // width until our next pass recentered it. Matching frappe's math makes that
+    // re-run a no-op, so the label no longer jumps. Drop `big` (its outside,
+    // right-aligned layout for overflowing titles).
     label.classList.remove("big");
-    label.setAttribute("text-anchor", "middle");
-    label.setAttribute("x", String(barX + barW / 2));
+    label.setAttribute("text-anchor", "start");
     label.textContent = full;
 
     // Bar too narrow for even a clipped label: drop the text (the hover title
-    // still reveals it) and remove any leftover backdrop.
-    if (maxW < 16 || !full) {
+    // still reveals it). positionLabelBackdrop removes any leftover pill when
+    // the label is empty — same path as the observer, single lookup scope.
+    if (maxW < LABEL_MIN_WIDTH || !full) {
       label.textContent = "";
-      w.querySelector(".rp-label-bg")?.remove();
+      positionLabelBackdrop(label);
       return;
     }
 
-    // Trim character-by-character until the ellipsised label fits the bar.
+    // Trim to fit with an ellipsis, via binary search on the kept character
+    // count: O(log n) getComputedTextLength() reflows instead of one per
+    // dropped char. Trailing whitespace is stripped before the ellipsis.
     if (label.getComputedTextLength() > maxW) {
-      let txt = full;
-      while (txt.length > 1 && label.getComputedTextLength() > maxW) {
-        txt = txt.slice(0, -1);
-        label.textContent = txt.replace(/\s+$/, "") + "…";
+      const clip = (n: number) => full.slice(0, n).replace(/\s+$/, "") + "…";
+      let lo = 1;
+      let hi = full.length;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        label.textContent = clip(mid);
+        if (label.getComputedTextLength() <= maxW) lo = mid;
+        else hi = mid - 1;
       }
+      label.textContent = clip(lo);
     }
 
-    // Translucent pill behind the text, inserted just before the label so it
-    // paints underneath. Sized to the rendered glyph box.
+    // Center the (truncated) label inside the bar the same way frappe does
+    // (text-anchor:start, x = barCenter − labelWidth/2), so frappe's own
+    // update_label_position() re-runs land on the identical x and the label
+    // doesn't jump. Measure once and hand the box to positionLabelBackdrop so
+    // the pill is sized without a second reflow (width/y are x-independent).
     const box = label.getBBox();
-    let bg = w.querySelector<SVGRectElement>(".rp-label-bg");
-    if (!bg) {
-      bg = document.createElementNS(SVG_NS, "rect");
-      bg.setAttribute("class", "rp-label-bg");
-      label.parentNode?.insertBefore(bg, label);
-    }
-    const padX = 4;
-    const padY = 1.5;
-    bg.setAttribute("x", String(box.x - padX));
-    bg.setAttribute("y", String(box.y - padY));
-    bg.setAttribute("width", String(box.width + padX * 2));
-    bg.setAttribute("height", String(box.height + padY * 2));
-    bg.setAttribute("rx", "3");
+    const labelX = barX + barW / 2 - box.width / 2;
+    label.setAttribute("x", String(labelX));
+    positionLabelBackdrop(label, box, labelX);
   });
 }
 
@@ -309,32 +443,69 @@ function buildTasks(
 export function GanttChart({
   products,
   increments,
-  onSelect,
-  onCreateAt,
-  onUpdateDates,
-  onDeleteDependency,
+  onSelectAction,
+  onCreateAtAction,
+  onUpdateDatesAction,
+  onDeleteDependencyAction,
+  onRequestDeleteIncrementAction,
   defaultCreateProductId,
 }: {
   products: Product[];
   increments: IncrementWithRelations[];
-  onSelect: (id: string) => void;
-  onCreateAt: (productId: string, startDate: string, endDate: string) => void;
-  onUpdateDates: (id: string, startDate: string, endDate: string) => void;
-  // Double-click on a dependency arrow. frappe draws arrows prerequisite → dependent,
-  // so `fromId` is the prerequisite and `toId` the dependent increment.
-  onDeleteDependency: (fromId: string, toId: string) => void;
+  onSelectAction: (id: string) => void;
+  onCreateAtAction: (productId: string, startDate: string, endDate: string) => void;
+  onUpdateDatesAction: (id: string, startDate: string, endDate: string) => void;
+  // Request removal of a dependency arrow (double-click, or select + Delete).
+  // frappe draws arrows prerequisite → dependent, so `fromId` is the
+  // prerequisite and `toId` the dependent increment.
+  onDeleteDependencyAction: (fromId: string, toId: string) => void;
+  // Delete pressed while a bar is selected — request removal of that increment.
+  onRequestDeleteIncrementAction: (id: string) => void;
   defaultCreateProductId?: string;
 }) {
   const t = useTranslations("GanttChart");
+  // Drives frappe's date label localization (month names, week ranges).
+  const locale = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Single-click selects a bar or arrow (highlighted); pressing Delete then
+  // removes it (via the parent's confirm dialog).
+  const [selected, setSelected] = useState<Selection | null>(null);
+
+  // Derived, validated selection: drops a pick whose target is no longer on the
+  // chart (the bar was deleted, or an arrow endpoint got filtered out), so a
+  // later Delete can't act on something that's gone. Computed during render
+  // rather than synced via setState-in-effect.
+  const effectiveSelected = useMemo(() => {
+    if (!selected) return null;
+    const ids = new Set(increments.map((i) => i.id));
+    if (selected.kind === "bar") return ids.has(selected.id) ? selected : null;
+    return ids.has(selected.from) && ids.has(selected.to) ? selected : null;
+  }, [selected, increments]);
+
+  // A ref mirrors the validated selection so the stable keydown listener always
+  // reads the current value without re-binding.
+  const selectedRef = useRef(effectiveSelected);
+  useEffect(() => {
+    selectedRef.current = effectiveSelected;
+  });
+
+  // Repaint the highlight whenever the selection changes (the (re)render effect
+  // reapplies it after frappe rebuilds the DOM).
+  useEffect(() => {
+    const root = containerRef.current;
+    if (root) applySelection(root, effectiveSelected);
+  }, [effectiveSelected]);
 
   // Guards against re-entrancy: update_options() re-renders and fires
   // on_view_change, which would otherwise call fitColumns again.
   const fittingRef = useRef(false);
 
-  // Compress columns so the full date range fits the container width (avoiding
-  // a horizontal scrollbar) when it reasonably can — never wider than the view
-  // mode's natural column, never thinner than MIN_COL_WIDTH.
+  // Size columns so the full date range spans the container width: SHRINK a long
+  // range to avoid a horizontal scrollbar (down to a floor, past which we scroll
+  // instead of squashing labels), and GROW a short range so the timeline fills
+  // the width rather than huddling in a narrow strip (e.g. Year view, which has
+  // only a handful of columns and would otherwise sit at its 120px natural width).
   const fitColumns = (instance: unknown) => {
     if (!instance) return;
     const gantt = instance as FittableGantt;
@@ -346,13 +517,21 @@ export function GanttChart({
     const fitted = Math.floor(el.clientWidth / count);
     // Floor: the larger of the absolute backstop and a fraction of this mode's
     // natural width, so long ranges scroll horizontally rather than squashing
-    // the labels into each other.
+    // the labels into each other. No upper cap — `fitted` already spans exactly
+    // the container, so wide columns only happen when the range is short.
     const floor = Math.max(MIN_COL_WIDTH, Math.round(modeDefault * MIN_FIT_RATIO));
-    const target = Math.max(floor, Math.min(modeDefault, fitted));
+    const target = Math.max(floor, fitted);
     if (target === cfg.column_width) return;
     fittingRef.current = true;
     try {
-      gantt.update_options?.({ column_width: target });
+      // Set the fitted width on the live options, then re-render at the CURRENT
+      // mode. We deliberately avoid update_options(): with a custom `view_modes`
+      // list, frappe's setup_options resets view_mode to view_modes[0] on every
+      // update_options call, so a column re-fit would snap the scale back to the
+      // default. change_view_mode() with no mode arg keeps the user's selection
+      // and reads the new width from options.column_width; `true` preserves scroll.
+      if (gantt.options) gantt.options.column_width = target;
+      gantt.change_view_mode?.(undefined, true);
     } finally {
       fittingRef.current = false;
     }
@@ -387,19 +566,21 @@ export function GanttChart({
   // effect (not during render) so frappe's event callbacks always see the
   // current handlers while the chart instance stays stable.
   const handlers = useRef({
-    onSelect,
-    onCreateAt,
-    onUpdateDates,
-    onDeleteDependency,
+    onSelect: onSelectAction,
+    onCreateAt: onCreateAtAction,
+    onUpdateDates: onUpdateDatesAction,
+    onDeleteDependency: onDeleteDependencyAction,
+    onRequestDeleteIncrement: onRequestDeleteIncrementAction,
     defaultCreateProductId,
     products,
   });
   useEffect(() => {
     handlers.current = {
-      onSelect,
-      onCreateAt,
-      onUpdateDates,
-      onDeleteDependency,
+      onSelect: onSelectAction,
+      onCreateAt: onCreateAtAction,
+      onUpdateDates: onUpdateDatesAction,
+      onDeleteDependency: onDeleteDependencyAction,
+      onRequestDeleteIncrement: onRequestDeleteIncrementAction,
       defaultCreateProductId,
       products,
     };
@@ -425,6 +606,78 @@ export function GanttChart({
     };
     el.addEventListener("dblclick", onDblClick);
     return () => el.removeEventListener("dblclick", onDblClick);
+  }, []);
+
+  // Single click selects an arrow or a bar (capture phase, so frappe's own bar
+  // handlers can't swallow it first); clicking empty chart space deselects.
+  // The highlight effect above repaints from the resulting `selected` state.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Element | null;
+      const arrow = target?.closest("[data-from][data-to]");
+      if (arrow) {
+        const from = arrow.getAttribute("data-from");
+        const to = arrow.getAttribute("data-to");
+        if (from && to) setSelected({ kind: "arrow", from, to });
+        return;
+      }
+      const bar = target?.closest(".bar-wrapper");
+      const id = bar?.getAttribute("data-id");
+      setSelected(id ? { kind: "bar", id } : null);
+    };
+    el.addEventListener("click", onClick, true);
+    return () => el.removeEventListener("click", onClick, true);
+  }, []);
+
+  // Keyboard on the selection: Escape clears it (unless a dialog owns Escape to
+  // close itself); Delete / Backspace (the Mac delete key) removes the selected
+  // entity — bar → its increment, arrow → its dependency — via the parent's
+  // confirm dialog. Ignored while typing in a field/select or while any
+  // dialog/drawer is open, so it can't fire underneath an editor or a
+  // confirmation already showing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const dialogOpen = !!document.querySelector(
+        '[role="dialog"][data-state="open"]',
+      );
+      if (e.key === "Escape") {
+        if (!dialogOpen) setSelected(null);
+        return;
+      }
+      if (e.key !== "Delete" && e.key !== "Backspace") return;
+      const sel = selectedRef.current;
+      if (!sel) return;
+      const tgt = e.target as HTMLElement | null;
+      if (
+        tgt &&
+        (tgt.tagName === "INPUT" ||
+          tgt.tagName === "TEXTAREA" ||
+          tgt.tagName === "SELECT" ||
+          tgt.isContentEditable)
+      )
+        return;
+      if (dialogOpen) return;
+      e.preventDefault();
+      if (sel.kind === "bar") handlers.current.onRequestDeleteIncrement(sel.id);
+      else handlers.current.onDeleteDependency(sel.from, sel.to);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Clicking anywhere OUTSIDE the chart clears the selection, so a stray Delete
+  // can't act on a bar/arrow the user has visually "left behind". Clicks inside
+  // the chart are handled by the capture listener above (which re-selects or
+  // deselects on empty space).
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      const el = containerRef.current;
+      if (el && !el.contains(e.target as Node)) setSelected(null);
+    };
+    document.addEventListener("mousedown", onDown, true);
+    return () => document.removeEventListener("mousedown", onDown, true);
   }, []);
 
   const tasks = useMemo(
@@ -473,10 +726,37 @@ export function GanttChart({
     const el = containerRef.current;
     if (!el) return;
 
+    // Keep each label's pill backdrop glued to the label whenever frappe moves
+    // it. frappe's update_label_position() only touches `.bar-label` (setting
+    // its `x`) on every drag/resize frame, never our `.rp-label-bg`; and it
+    // skips the trailing on_date_change when a resize lands mid-day, so relying
+    // on that event left the pill stranded after a resize. Reacting to the
+    // label's own `x` mutations covers both moves and resizes, live.
+    const labelObserver = new MutationObserver((records) => {
+      for (const r of records) {
+        const target = r.target;
+        if (
+          target instanceof SVGTextElement &&
+          target.classList.contains("bar-label")
+        ) {
+          positionLabelBackdrop(target);
+        }
+      }
+    });
+
     (async () => {
       const mod = await import("frappe-gantt");
       const Gantt = mod.default;
       if (cancelled || !containerRef.current) return;
+
+      // Localized, Week→Month→Year scales (see buildViewModes). `initialMode`
+      // is Month — the readable default for a multi-year roadmap — which we
+      // apply right after construction since frappe starts at view_modes[0].
+      const { modes: viewModes, initial: initialMode } = buildViewModes(Gantt, {
+        week: t("viewWeek"),
+        month: t("viewMonth"),
+        year: t("viewYear"),
+      });
 
       // Preserve horizontal scroll across re-inits.
       const prevScroll =
@@ -494,8 +774,11 @@ export function GanttChart({
         // which fitColumns ignores; we fit explicitly right after.
         let gantt: unknown = null;
         gantt = new Gantt(containerRef.current, tasks, {
-          view_mode: "Month",
+          // Week/Month/Year only (nothing finer than a week), localized labels.
+          view_modes: viewModes,
           view_mode_select: true,
+          // Localizes date labels (month names, week ranges) to the active locale.
+          language: locale,
           readonly_progress: true,
           infinite_padding: false,
           today_button: true,
@@ -546,9 +829,15 @@ export function GanttChart({
                 buildArrowHits(root, t("removeDependencyHint"));
                 applyBarHatch(root, barColors);
                 applyBarLabels(root);
+                applySelection(root, selectedRef.current);
               });
           },
         });
+
+        // frappe initializes at view_modes[0] (Week, to keep it first in the
+        // dropdown); switch to Month before the first fit. Synchronous and
+        // pre-paint, so there's no visible Week flash.
+        (gantt as FittableGantt).change_view_mode?.(initialMode);
 
         // Shrink the column width so the whole date range fits the container
         // width (no horizontal scroll) when it reasonably can, keeping a floor
@@ -560,9 +849,22 @@ export function GanttChart({
           buildArrowHits(containerRef.current, t("removeDependencyHint"));
           // Hatch each bar's unfilled remainder in its product color.
           applyBarHatch(containerRef.current, barColors);
+          // Restore the selection highlight after the DOM rebuild.
+          applySelection(containerRef.current, selectedRef.current);
           // Truncate/backdrop labels AFTER frappe's own label-positioning rAF.
           const root = containerRef.current;
           requestAnimationFrame(() => applyBarLabels(root));
+          // Watch the freshly-built bars for label repositioning (subtree, so it
+          // catches every `.bar-label`). attributeFilter keeps us off unrelated
+          // mutations; positioning `.rp-label-bg` never sets a `.bar-label` x, so
+          // there's no feedback loop.
+          const chart = containerRef.current.querySelector(".gantt");
+          if (chart)
+            labelObserver.observe(chart, {
+              subtree: true,
+              attributes: true,
+              attributeFilter: ["x"],
+            });
         }
 
         const scroller =
@@ -575,6 +877,7 @@ export function GanttChart({
 
     return () => {
       cancelled = true;
+      labelObserver.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature, resizeNonce]);
@@ -643,7 +946,7 @@ export function GanttChart({
               className="h-3 w-5 rounded-sm"
               style={{
                 backgroundImage:
-                  "repeating-linear-gradient(-45deg, var(--muted-foreground) 0 1px, transparent 1px 6px)",
+                  "repeating-linear-gradient(-45deg, var(--muted-foreground) 0 0.5px, transparent 0.5px 6px)",
               }}
             />
             {t("legendNotStarted")}
@@ -656,7 +959,7 @@ export function GanttChart({
               key={p.id}
               type="button"
               onClick={() =>
-                onCreateAt(
+                onCreateAtAction(
                   p.id,
                   todayISO(),
                   addDaysISO(todayISO(), DEFAULT_DURATION_DAYS),

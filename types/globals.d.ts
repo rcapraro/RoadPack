@@ -27,8 +27,11 @@ declare module "frappe-gantt" {
 
   export interface FrappeOptions {
     view_mode?: string | FrappeViewMode;
-    view_modes?: FrappeViewMode[];
+    // frappe resolves bare names (e.g. "Week") against its built-ins, so the
+    // list may mix string names and full mode objects.
+    view_modes?: (string | FrappeViewMode)[];
     view_mode_select?: boolean;
+    language?: string;
     bar_height?: number;
     padding?: number;
     column_width?: number;
@@ -51,6 +54,9 @@ declare module "frappe-gantt" {
   }
 
   export default class Gantt {
+    // Built-in view-mode definitions (HOUR, DAY, WEEK, MONTH, YEAR, …), keyed by
+    // upper-case name. We clone WEEK/YEAR from here to relabel them.
+    static VIEW_MODE: Record<string, FrappeViewMode>;
     constructor(
       wrapper: HTMLElement | string,
       tasks: FrappeTask[],

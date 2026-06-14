@@ -39,6 +39,14 @@
   pointer-events: none;
 }
 
+/* frappe hard-codes the view-mode <select> to 60px, which clips longer
+   localized labels (e.g. "Semaine"). Let it size to its content. */
+.rp-gantt .gantt-container .side-header select {
+  width: auto;
+  min-width: 60px;
+  padding-right: 20px;
+}
+
 .rp-gantt { min-height: 240px; }
 
 /* The grid SVG is position:absolute, so the container keeps its computed
@@ -61,8 +69,8 @@
 /* Dependency arrows are double-click-to-delete. The visible arrow is thin, so
    each gets a wide, transparent "hit" path (built in gantt-chart.tsx) that
    sits just before it in the DOM and captures pointer events; the visible path
-   itself ignores them. Hovering the hit highlights the adjacent visible arrow
-   (red + thicker) so it reads as an interactive target. */
+   itself ignores them. There is no hover accent — selecting the arrow (single
+   click) is the only highlight. */
 .rp-gantt .arrow path {
   pointer-events: none;
   transition: stroke 0.15s ease, stroke-width 0.15s ease;
@@ -74,7 +82,21 @@
   pointer-events: stroke;
   cursor: pointer;
 }
-.rp-gantt .arrow .rp-arrow-hit:hover + path {
-  stroke: var(--rp-risk);
+
+/* Selection accent (single-click selects a bar/arrow; Delete then removes it).
+   Violet to stay distinct from the red risk accent and the gold "today" marker;
+   adapts to dark mode. */
+:root { --rp-selected: #7c3aed; }
+.dark { --rp-selected: #a78bfa; }
+/* Selected bar: a violet ring + soft glow. Appended after the risk/blocked
+   rules (equal specificity), so it wins on a selected risk bar too. */
+.rp-gantt .bar-wrapper.rp-selected .bar {
+  stroke: var(--rp-selected);
+  stroke-width: 2.5px;
+  filter: drop-shadow(0 0 3px var(--rp-selected));
+}
+/* Selected arrow: solid violet, thickened — overrides the thin base stroke. */
+.rp-gantt .arrow path.rp-selected {
+  stroke: var(--rp-selected);
   stroke-width: 3;
 }

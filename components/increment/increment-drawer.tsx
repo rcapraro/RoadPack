@@ -54,14 +54,14 @@ export function IncrementDrawer({
   increment,
   allIncrements,
   open,
-  onOpenChange,
-  onEdit,
+  onOpenChangeAction,
+  onEditAction,
 }: {
   increment: IncrementWithRelations | null;
   allIncrements: IncrementWithRelations[];
   open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onEdit: (increment: IncrementWithRelations) => void;
+  onOpenChangeAction: (open: boolean) => void;
+  onEditAction: (increment: IncrementWithRelations) => void;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -92,7 +92,7 @@ export function IncrementDrawer({
       if (res.ok) {
         toast.success(t("incrementDeleted"));
         setConfirmState(null);
-        onOpenChange(false);
+        onOpenChangeAction(false);
         router.refresh();
       } else {
         toast.error(res.error);
@@ -145,7 +145,7 @@ export function IncrementDrawer({
   const targetOptions = allIncrements.filter((i) => i.id !== increment.id);
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChangeAction}>
       <SheetContent
         resizable
         storageKey="roadpack:increment-drawer-width"
@@ -424,7 +424,7 @@ export function IncrementDrawer({
           <Button
             variant="outline"
             className="flex-1"
-            onClick={() => onEdit(increment)}
+            onClick={() => onEditAction(increment)}
           >
             {tCommon("edit")}
           </Button>
@@ -442,7 +442,7 @@ export function IncrementDrawer({
 
       <ConfirmDialog
         open={confirmState !== null}
-        onOpenChange={(o) => !o && setConfirmState(null)}
+        onOpenChangeAction={(o) => !o && setConfirmState(null)}
         title={
           confirmState?.type === "dependency"
             ? t("removeDependencyConfirmTitle")
@@ -458,7 +458,7 @@ export function IncrementDrawer({
             ? tCommon("remove")
             : tCommon("delete")
         }
-        onConfirm={handleConfirm}
+        onConfirmAction={handleConfirm}
         pending={isPending}
       />
     </Sheet>
