@@ -156,6 +156,85 @@ function applyBarHatch(root: HTMLElement, colorById: Map<string, string>) {
   });
 }
 
+// frappe centers a bar's label when it fits and shoves it OUTSIDE — to the
+// right of the bar end, with the `big` class — when it doesn't, so long titles
+// spill across neighbouring rows. We instead keep every label centered INSIDE
+// its bar: truncate it to fit with an ellipsis, expose the full title as a
+// native hover tooltip on the bar, and back the text with a translucent,
+// theme-colored pill so it stays legible over any product color or hatch.
+//
+// frappe (re)positions labels from a requestAnimationFrame (and re-adds `big`),
+// so this must run AFTER that — call it from a rAF, and reapply after re-init,
+// view changes, and drags resize the bars.
+function applyBarLabels(root: HTMLElement) {
+  const PAD_X = 6; // breathing room inside the bar, each side
+  root.querySelectorAll<SVGGElement>(".bar-wrapper").forEach((w) => {
+    const bar = w.querySelector<SVGRectElement>(".bar");
+    const label = w.querySelector<SVGTextElement>(".bar-label");
+    if (!bar || !label) return;
+
+    // Cache the untruncated title once: we overwrite textContent below, and a
+    // drag re-runs this — re-truncating an already-clipped string would compound.
+    let full = label.getAttribute("data-full");
+    if (full === null) {
+      full = label.textContent ?? "";
+      label.setAttribute("data-full", full);
+    }
+
+    // Native tooltip on the bar carries the full, untruncated title.
+    let title = bar.querySelector<SVGTitleElement>("title");
+    if (!title) {
+      title = document.createElementNS(SVG_NS, "title") as SVGTitleElement;
+      bar.appendChild(title);
+    }
+    title.textContent = full;
+
+    const barX = parseFloat(bar.getAttribute("x") || "0");
+    const barW = parseFloat(bar.getAttribute("width") || "0");
+    const maxW = barW - PAD_X * 2;
+
+    // Re-center inside the bar, overriding frappe's right-aligned `big` layout.
+    label.classList.remove("big");
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("x", String(barX + barW / 2));
+    label.textContent = full;
+
+    // Bar too narrow for even a clipped label: drop the text (the hover title
+    // still reveals it) and remove any leftover backdrop.
+    if (maxW < 16 || !full) {
+      label.textContent = "";
+      w.querySelector(".rp-label-bg")?.remove();
+      return;
+    }
+
+    // Trim character-by-character until the ellipsised label fits the bar.
+    if (label.getComputedTextLength() > maxW) {
+      let txt = full;
+      while (txt.length > 1 && label.getComputedTextLength() > maxW) {
+        txt = txt.slice(0, -1);
+        label.textContent = txt.replace(/\s+$/, "") + "…";
+      }
+    }
+
+    // Translucent pill behind the text, inserted just before the label so it
+    // paints underneath. Sized to the rendered glyph box.
+    const box = label.getBBox();
+    let bg = w.querySelector<SVGRectElement>(".rp-label-bg");
+    if (!bg) {
+      bg = document.createElementNS(SVG_NS, "rect");
+      bg.setAttribute("class", "rp-label-bg");
+      label.parentNode?.insertBefore(bg, label);
+    }
+    const padX = 4;
+    const padY = 1.5;
+    bg.setAttribute("x", String(box.x - padX));
+    bg.setAttribute("y", String(box.y - padY));
+    bg.setAttribute("width", String(box.width + padX * 2));
+    bg.setAttribute("height", String(box.height + padY * 2));
+    bg.setAttribute("rx", "3");
+  });
+}
+
 type FrappeTaskInput = {
   id: string;
   name: string;
@@ -438,7 +517,11 @@ export function GanttChart({
               fmtLocal(end),
             );
             const root = containerRef.current;
-            if (root) requestAnimationFrame(() => syncArrowHits(root));
+            if (root)
+              requestAnimationFrame(() => {
+                syncArrowHits(root);
+                applyBarLabels(root);
+              });
           },
           on_date_click: (date) => {
             const start = fmtLocal(date);
@@ -462,6 +545,7 @@ export function GanttChart({
               requestAnimationFrame(() => {
                 buildArrowHits(root, t("removeDependencyHint"));
                 applyBarHatch(root, barColors);
+                applyBarLabels(root);
               });
           },
         });
@@ -476,6 +560,9 @@ export function GanttChart({
           buildArrowHits(containerRef.current, t("removeDependencyHint"));
           // Hatch each bar's unfilled remainder in its product color.
           applyBarHatch(containerRef.current, barColors);
+          // Truncate/backdrop labels AFTER frappe's own label-positioning rAF.
+          const root = containerRef.current;
+          requestAnimationFrame(() => applyBarLabels(root));
         }
 
         const scroller =
@@ -548,12 +635,15 @@ export function GanttChart({
           </span>
           <span className="flex items-center gap-1.5">
             {/* Diagonal hatch swatch — mirrors the SVG pattern on not-started
-                bars, shown here in a neutral tint (bars use the product color). */}
+                bars (a vertical stripe rotated +45°, which renders as "/"),
+                shown here in a neutral tint (bars use the product color). The
+                CSS gradient angle is negated so its bands lean the SAME way as
+                the SVG hatch rather than mirroring it. */}
             <span
               className="h-3 w-5 rounded-sm"
               style={{
                 backgroundImage:
-                  "repeating-linear-gradient(45deg, var(--muted-foreground) 0 1px, transparent 1px 6px)",
+                  "repeating-linear-gradient(-45deg, var(--muted-foreground) 0 1px, transparent 1px 6px)",
               }}
             />
             {t("legendNotStarted")}

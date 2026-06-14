@@ -23,8 +23,21 @@
 .rp-gantt .bar-wrapper .bar { fill: var(--g-progress-color); }
 
 /* Theme-aware dark label, no text-shadow/halo. Readable on the light gray
-   track; --g-text-dark flips to light in dark mode. */
-.rp-gantt .bar-wrapper .bar-label { fill: var(--g-text-dark); font-weight: 500; }
+   track; --g-text-dark flips to light in dark mode. pointer-events:none so the
+   hover falls through to the bar rect underneath (which carries the full-title
+   tooltip) — otherwise hovering the text itself would show nothing. */
+.rp-gantt .bar-wrapper .bar-label { fill: var(--g-text-dark); font-weight: 500; pointer-events: none; }
+
+/* Translucent, theme-colored pill behind each bar label (injected by
+   applyBarLabels in gantt-chart.tsx). Keeps the text legible over any product
+   color or diagonal hatch: light backdrop in light mode, dark in dark mode —
+   paired with the theme-aware --g-text-dark label above. pointer-events:none so
+   it never steals the bar's click/drag/hover. */
+.rp-gantt .bar-wrapper .rp-label-bg {
+  fill: var(--g-header-background);
+  fill-opacity: 0.82;
+  pointer-events: none;
+}
 
 .rp-gantt { min-height: 240px; }
 
