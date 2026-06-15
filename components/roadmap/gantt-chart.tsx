@@ -505,6 +505,13 @@ export function GanttChart({
   // on_view_change, which would otherwise call fitColumns again.
   const fittingRef = useRef(false);
 
+  // The user's current scale, kept across chart re-inits so a data-driven
+  // rebuild (a persisted drag/resize revalidating the roadmap, a locale switch)
+  // keeps it instead of snapping back to the Month default. Stored as an index
+  // into viewModes ([week, month, year]) — locale-independent, unlike the
+  // localized mode names. null until the first on_view_change → Month default.
+  const viewModeIndex = useRef<number | null>(null);
+
   // Size columns so the full date range spans the container width: SHRINK a long
   // range to avoid a horizontal scrollbar (down to a floor, past which we scroll
   // instead of squashing labels), and GROW a short range so the timeline fills
@@ -795,6 +802,11 @@ export function GanttChart({
         year: t("viewYear"),
       });
 
+      // Snapshot the scale to restore BEFORE constructing: frappe's constructor
+      // fires on_view_change with its Week default, which overwrites the ref, so
+      // reading it post-construction would always yield Week. null → Month.
+      const rememberedViewIndex = viewModeIndex.current;
+
       // Preserve horizontal scroll across re-inits.
       const prevScroll =
         containerRef.current.querySelector<HTMLElement>(".gantt-container")
@@ -856,7 +868,12 @@ export function GanttChart({
           },
           // Re-fit columns whenever the user switches view mode (Day/Month/…).
           // The re-render recreates the arrows, so rebuild their hit overlays.
-          on_view_change: () => {
+          // Also remember the active scale so the next re-init restores it (the
+          // transient Week frappe fires during construction is harmless — it's
+          // overwritten by the change_view_mode call right after construction).
+          on_view_change: (mode: FrappeViewMode) => {
+            const idx = viewModes.findIndex((m) => m.name === mode?.name);
+            if (idx >= 0) viewModeIndex.current = idx;
             fitColumns(gantt);
             const root = containerRef.current;
             if (root)
@@ -870,9 +887,13 @@ export function GanttChart({
         });
 
         // frappe initializes at view_modes[0] (Week, to keep it first in the
-        // dropdown); switch to Month before the first fit. Synchronous and
-        // pre-paint, so there's no visible Week flash.
-        (gantt as FittableGantt).change_view_mode?.(initialMode);
+        // dropdown); switch to the user's current scale — Month on first mount,
+        // otherwise whatever they last selected (see viewModeIndex) so a re-init
+        // doesn't snap them back. Synchronous and pre-paint, so no Week flash.
+        const targetMode =
+          viewModes[rememberedViewIndex ?? viewModes.indexOf(initialMode)] ??
+          initialMode;
+        (gantt as FittableGantt).change_view_mode?.(targetMode);
 
         // frappe hardcodes the today-button label to "Today"; localize it.
         const todayBtn = (gantt as FittableGantt).$today_button;
