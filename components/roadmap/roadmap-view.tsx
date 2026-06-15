@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { CalendarRange, Plus, Table2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -25,6 +25,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   deleteIncrement,
   updateIncrementDates,
+  type IncrementDateChange,
 } from "@/lib/actions/increments";
 import { deleteDependency } from "@/lib/actions/dependencies";
 import { cn } from "@/lib/utils";
@@ -57,8 +58,6 @@ export function RoadmapView({
   const tCommon = useTranslations("Common");
   const tDep = useTranslations("DependencyType");
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const activeProductFilter = searchParams.get("product") ?? undefined;
   const [, startTransition] = useTransition();
   const [view, setView] = useState<View>("timeline");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -94,10 +93,12 @@ export function RoadmapView({
 
   // Drag/resize persists optimistically: frappe-gantt already shows the new
   // position, so we DON'T router.refresh() on success (that full refetch was
-  // the source of the perceived slowness). We only resync on failure.
-  function handleUpdateDates(id: string, startDate: string, endDate: string) {
+  // the source of the perceived slowness). We only resync on failure. The chart
+  // batches a whole gesture (a bar plus any dependents it dragged along) into a
+  // single call, so one failure resyncs the lot rather than half-applying it.
+  function handleUpdateDates(changes: IncrementDateChange[]) {
     startTransition(async () => {
-      const res = await updateIncrementDates(id, startDate, endDate);
+      const res = await updateIncrementDates(changes);
       if (!res.ok) {
         toast.error(res.error);
         router.refresh();
@@ -225,7 +226,6 @@ export function RoadmapView({
           onUpdateDatesAction={handleUpdateDates}
           onDeleteDependencyAction={handleRequestDeleteDependency}
           onRequestDeleteIncrementAction={handleRequestDeleteIncrement}
-          defaultCreateProductId={activeProductFilter}
         />
       ) : visibleIncrements.length === 0 ? (
         <div className="rounded-lg border bg-card p-10 text-center text-sm text-muted-foreground">

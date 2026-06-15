@@ -75,33 +75,48 @@ export async function updateIncrement(
   return { ok: true, id };
 }
 
+export type IncrementDateChange = {
+  id: string;
+  startDate: string;
+  endDate: string;
+};
+
 /**
- * Lightweight update for drag-to-reposition / resize on the timeline.
- * Validates date format and ordering without touching the rest of the record.
+ * Lightweight update for drag-to-reposition / resize on the timeline. Accepts a
+ * BATCH: a single drag can move a bar AND its dependents (move_dependencies), so
+ * the client coalesces all affected bars into one call. Validating every change
+ * up front and revalidating with a single updateTag(ROADMAP_TAG) means one cache
+ * invalidation — hence one chart re-init — per gesture, instead of one per bar.
+ * A bad entry rejects the whole batch before any write. Only dates are touched.
  */
 export async function updateIncrementDates(
-  id: string,
-  startDate: string,
-  endDate: string,
+  changes: IncrementDateChange[],
 ): Promise<ActionResult> {
   if (!(await requireAuth())) return unauthorized();
   const t = await getTranslations("Errors");
 
+  if (changes.length === 0) return { ok: true };
+
   const isISO = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
-  if (!isISO(startDate) || !isISO(endDate)) {
-    return { ok: false, error: t("invalidDate") };
-  }
-  if (endDate < startDate) {
-    return { ok: false, error: t("endBeforeStart") };
+  for (const { startDate, endDate } of changes) {
+    if (!isISO(startDate) || !isISO(endDate)) {
+      return { ok: false, error: t("invalidDate") };
+    }
+    if (endDate < startDate) {
+      return { ok: false, error: t("endBeforeStart") };
+    }
   }
 
-  await db
-    .update(increments)
-    .set({ startDate, endDate, updatedAt: new Date() })
-    .where(eq(increments.id, id));
+  const now = new Date();
+  for (const { id, startDate, endDate } of changes) {
+    await db
+      .update(increments)
+      .set({ startDate, endDate, updatedAt: now })
+      .where(eq(increments.id, id));
+  }
 
   updateTag(ROADMAP_TAG);
-  return { ok: true, id };
+  return { ok: true };
 }
 
 export async function deleteIncrement(id: string): Promise<ActionResult> {

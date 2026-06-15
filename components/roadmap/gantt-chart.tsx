@@ -18,6 +18,7 @@ import {
   type IncrementWithRelations,
   type Product,
 } from "@/lib/domain/types";
+import type { IncrementDateChange } from "@/lib/actions/increments";
 
 const DEFAULT_DURATION_DAYS = 30;
 
@@ -451,20 +452,20 @@ export function GanttChart({
   onUpdateDatesAction,
   onDeleteDependencyAction,
   onRequestDeleteIncrementAction,
-  defaultCreateProductId,
 }: {
   products: Product[];
   increments: IncrementWithRelations[];
   onSelectAction: (id: string) => void;
   onCreateAtAction: (productId: string, startDate: string, endDate: string) => void;
-  onUpdateDatesAction: (id: string, startDate: string, endDate: string) => void;
+  // One drag/resize, coalesced on release: a bar plus any dependents it dragged
+  // along (move_dependencies). Persisted as a single batch (see pendingDates).
+  onUpdateDatesAction: (changes: IncrementDateChange[]) => void;
   // Request removal of a dependency arrow (double-click, or select + Delete).
   // frappe draws arrows prerequisite → dependent, so `fromId` is the
   // prerequisite and `toId` the dependent increment.
   onDeleteDependencyAction: (fromId: string, toId: string) => void;
   // Delete pressed while a bar is selected — request removal of that increment.
   onRequestDeleteIncrementAction: (id: string) => void;
-  defaultCreateProductId?: string;
 }) {
   const t = useTranslations("GanttChart");
   // Drives frappe's date label localization (month names, week ranges).
@@ -551,9 +552,17 @@ export function GanttChart({
     if (!el || typeof ResizeObserver === "undefined") return;
     let lastWidth = el.clientWidth;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Only re-init on a MEANINGFUL width change. Opening a dialog/drawer toggles
+    // the body scroll-lock, which adds/removes the scrollbar gutter (~15px) and
+    // briefly changes our width; a re-init there re-runs fitColumns and nudges
+    // every bar's x/width — so a stray click that opened a dialog looked like
+    // the increments "moving/resizing". Ignore sub-threshold deltas; real
+    // resizes (window/panel) clear it comfortably.
+    const WIDTH_REINIT_THRESHOLD = 24;
     const ro = new ResizeObserver((entries) => {
       const width = Math.round(entries[0]?.contentRect.width ?? 0);
-      if (width === 0 || width === lastWidth) return;
+      if (width === 0 || Math.abs(width - lastWidth) < WIDTH_REINIT_THRESHOLD)
+        return;
       lastWidth = width;
       clearTimeout(timer);
       timer = setTimeout(() => setResizeNonce((n) => n + 1), 150);
@@ -570,24 +579,49 @@ export function GanttChart({
   // current handlers while the chart instance stays stable.
   const handlers = useRef({
     onSelect: onSelectAction,
-    onCreateAt: onCreateAtAction,
     onUpdateDates: onUpdateDatesAction,
     onDeleteDependency: onDeleteDependencyAction,
     onRequestDeleteIncrement: onRequestDeleteIncrementAction,
-    defaultCreateProductId,
-    products,
   });
   useEffect(() => {
     handlers.current = {
       onSelect: onSelectAction,
-      onCreateAt: onCreateAtAction,
       onUpdateDates: onUpdateDatesAction,
       onDeleteDependency: onDeleteDependencyAction,
       onRequestDeleteIncrement: onRequestDeleteIncrementAction,
-      defaultCreateProductId,
-      products,
     };
   });
+
+  // Dates staged by on_date_change during a drag/resize, flushed once on pointer
+  // release (see the mouseup effect below). frappe fires on_date_change MANY
+  // times per gesture — once per snap step the bar crosses — and each persist
+  // calls updateTag(ROADMAP_TAG), whose revalidation re-renders new props and
+  // re-inits the chart. Persisting every intermediate frame let those
+  // revalidations land out of order: an earlier (e.g. smaller, pre-final)
+  // resize frame arriving last would rebuild the bar at that stale size — the
+  // "move after resize shrinks it" bug. Coalescing to ONE write per gesture, at
+  // the end, removes the race entirely.
+  const pendingDates = useRef<Map<string, { start: string; end: string }> | null>(
+    null,
+  );
+  useEffect(() => {
+    const flush = () => {
+      const pending = pendingDates.current;
+      if (!pending || pending.size === 0) return;
+      const changes = [...pending.entries()].map(([id, { start, end }]) => ({
+        id,
+        startDate: start,
+        endDate: end,
+      }));
+      pending.clear();
+      handlers.current.onUpdateDates(changes);
+    };
+    // frappe owns the gesture via svg/document mouseup (which bubble before
+    // window), so by the time this fires the final on_date_change has already
+    // staged the bar's last position.
+    window.addEventListener("mouseup", flush);
+    return () => window.removeEventListener("mouseup", flush);
+  }, []);
 
   // Bar editing is wired to frappe's native on_double_click (below) — it
   // already ignores the dblclick that lands right after a drag (its
@@ -783,6 +817,12 @@ export function GanttChart({
           // Localizes date labels (month names, week ranges) to the active locale.
           language: locale,
           readonly_progress: true,
+          // Drag a bar and its dependents follow, keeping the schedule coherent.
+          // Each affected bar's new dates are staged by on_date_change and
+          // flushed once on pointer release (see pendingDates), so moving a
+          // prerequisite persists itself AND its dependents in one coalesced
+          // pass per id — no per-frame write storm, no racing revalidations.
+          move_dependencies: true,
           infinite_padding: false,
           today_button: true,
           lines: "both",
@@ -792,35 +832,27 @@ export function GanttChart({
           popup: () => false,
           // Edit on DOUBLE click only. frappe's dblclick handler is gated by an
           // `action_completed` flag, so the dblclick fired at the end of a drag
-          // is swallowed — rescheduling never opens the editor. We bind no
-          // on_click, so single clicks are inert.
+          // is swallowed — rescheduling never opens the editor. We bind neither
+          // on_click nor on_date_click, so single clicks — on a bar OR on empty
+          // grid space — are inert (the capture-phase listener only updates the
+          // selection highlight). Increments are created from the "quick add"
+          // buttons below, never by clicking the timeline.
           on_double_click: (task: { id: string }) =>
             handlers.current.onSelect(task.id),
           on_date_change: (task, start, end) => {
-            handlers.current.onUpdateDates(
-              task.id,
-              fmtLocal(start),
-              fmtLocal(end),
-            );
+            // Stage only — the actual persist happens once on pointer release
+            // (see pendingDates / the mouseup flush effect). The visual resync
+            // below still runs live so arrows and labels track the bar mid-drag.
+            (pendingDates.current ??= new Map()).set(task.id, {
+              start: fmtLocal(start),
+              end: fmtLocal(end),
+            });
             const root = containerRef.current;
             if (root)
               requestAnimationFrame(() => {
                 syncArrowHits(root);
                 applyBarLabels(root);
               });
-          },
-          on_date_click: (date) => {
-            const start = fmtLocal(date);
-            const productId =
-              handlers.current.defaultCreateProductId ||
-              handlers.current.products[0]?.id ||
-              "";
-            if (!productId) return;
-            handlers.current.onCreateAt(
-              productId,
-              start,
-              addDaysISO(start, DEFAULT_DURATION_DAYS),
-            );
           },
           // Re-fit columns whenever the user switches view mode (Day/Month/…).
           // The re-render recreates the arrows, so rebuild their hit overlays.
