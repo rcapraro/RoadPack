@@ -40,7 +40,7 @@ export default async function SignInPage({
               role="alert"
               className="rounded-md border border-destructive/40 bg-destructive/10 p-2.5 text-center text-sm text-destructive"
             >
-              {t("error")}
+              {error === "AccessDenied" ? t("accessDenied") : t("error")}
             </p>
           )}
           {hasGoogle && (

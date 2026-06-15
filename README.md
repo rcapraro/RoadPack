@@ -150,6 +150,7 @@ Open `http://localhost:3000` → you're redirected to `/signin` → click **Cont
 | `AUTH_SECRET` | yes | `npx auth secret` |
 | `AUTH_GOOGLE_ID` | prod | Google OAuth client id |
 | `AUTH_GOOGLE_SECRET` | prod | Google OAuth client secret |
+| `AUTH_ALLOWED_EMAILS` | no | Comma-separated allowlist of emails permitted to sign in via Google; empty = no restriction. Does not affect demo login |
 | `AUTH_URL` | prod (non-Vercel) | Deployment URL; auto-detected on Vercel |
 
 When Google credentials are absent (or not in production), a **demo login** provider is enabled

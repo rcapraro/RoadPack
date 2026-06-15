@@ -279,6 +279,7 @@
   "SignIn": {
     "description": "Multi-product roadmap planning. Sign in to continue.",
     "error": "Sign-in failed. Please try again.",
+    "accessDenied": "This account is not authorized to access Roadpack.",
     "continueWithGoogle": "Continue with Google",
     "continueAsDemo": "Continue as demo user",
     "notConfigured": "Google sign-in is not configured. Set <idCode>AUTH_GOOGLE_ID</idCode> and <secretCode>AUTH_GOOGLE_SECRET</secretCode> to enable it."

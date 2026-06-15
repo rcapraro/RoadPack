@@ -11,6 +11,15 @@ const hasGoogle = Boolean(
 export const demoLoginEnabled =
   !hasGoogle || process.env.NODE_ENV !== "production";
 
+// Comma-separated allowlist of emails permitted to sign in via Google. Empty =>
+// no restriction (any Google account is accepted, the historical behavior).
+const allowedEmails = new Set(
+  (process.env.AUTH_ALLOWED_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
+);
+
 const providers: NextAuthConfig["providers"] = [];
 
 if (hasGoogle) {
@@ -43,6 +52,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   pages: { signIn: "/signin", error: "/signin" },
   callbacks: {
+    signIn: async ({ user, account }) => {
+      // The allowlist only gates Google; the demo login stays unrestricted.
+      if (account?.provider !== "google") return true;
+      // Empty list => no restriction (historical behavior).
+      if (allowedEmails.size === 0) return true;
+      return Boolean(user.email && allowedEmails.has(user.email.toLowerCase()));
+    },
     authorized: async ({ auth }) => Boolean(auth),
   },
 });

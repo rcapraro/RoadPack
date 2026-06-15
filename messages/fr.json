@@ -279,6 +279,7 @@
   "SignIn": {
     "description": "Planification de roadmap multi-produits. Connectez-vous pour continuer.",
     "error": "La connexion a échoué. Veuillez réessayer.",
+    "accessDenied": "Ce compte n'est pas autorisé à accéder à Roadpack.",
     "continueWithGoogle": "Continuer avec Google",
     "continueAsDemo": "Continuer en tant qu'utilisateur de démo",
     "notConfigured": "La connexion Google n'est pas configurée. Définissez <idCode>AUTH_GOOGLE_ID</idCode> et <secretCode>AUTH_GOOGLE_SECRET</secretCode> pour l'activer."
